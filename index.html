@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IronTrack — Трекер тренировок</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --card-2: #182032;
+      --border: #263149;
+      --text: #e6edf7;
+      --muted: #93a3bd;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.22);
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding-bottom: 104px;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .title { font-size: 18px; font-weight: 700; line-height: 1.1; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .actions { display: flex; gap: 8px; }
+
+    button, .btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: #3d4f73; }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      font-weight: 700;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--accent); }
+    .bar { height: 6px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--purple-soft);
+      color: #ddd6fe;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .day-cell {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .day-cell.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: #475569; }
+    .dot.partial { background: var(--warn); }
+    .dot.done { background: var(--accent); }
+
+    .day-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ex-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .ex-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .ex-title { font-size: 17px; font-weight: 700; }
+    .ex-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .ex-controls { display: flex; gap: 6px; }
+
+    .sets-head, .set-row {
+      display: grid;
+      grid-template-columns: 34px 1fr 1fr 56px 38px;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .sets-head { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-top: 12px; }
+
+    .set-row {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      margin-top: 8px;
+    }
+    .set-row.done { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.4); }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 8px;
+    }
+    .input-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 8px 2px;
+      outline: none;
+    }
+    .unit { font-size: 11px; color: var(--muted); }
+
+    .check-btn {
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+      font-weight: 800;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .check-btn.done { background: var(--accent); color: #052e16; border: none; }
+
+    .ex-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .add-ex-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 15px;
+      border-radius: 14px;
+      margin-top: 4px;
+    }
+
+    .timer-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(18, 24, 38, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+    .timer-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .timer-time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .status-msg { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">IT</div>
+        <div>
+          <div class="title">IronTrack</div>
+          <div class="subtitle">Трекер тренировок</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="toggleViewBtn" title="Режим просмотра">Список</button>
+        <button id="resetDayBtn" class="btn-danger" title="Сбросить отметки дня">Сброс</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Подходы</div>
+        <div class="stat-val" id="statSets">0 / 0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Тоннаж</div>
+        <div class="stat-val" id="statVolume">0 кг</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Прогресс</div>
+        <div class="stat-val" id="statPct">0%</div>
+        <div class="bar"><div id="statBar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <strong>Адвент-календарь</strong>
+          <span class="badge" id="currentDayBadge">День 1</span>
+          <div class="subtitle" id="closedDaysInfo">Закрыто дней: 0 из 24</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="addDayBtn" class="btn-accent">+ День</button>
+          <button id="toggleCalBtn">Свернуть</button>
+        </div>
+      </div>
+
+      <div id="calendarBody">
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="day-toolbar">
+          <button id="copyDayBtn">Копировать день</button>
+          <button id="clearDayBtn">Очистить день</button>
+          <button id="exportJsonBtn">Экспорт JSON</button>
+          <button id="importJsonBtn">Импорт JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
+        </div>
+        <div class="status-msg" id="storageStatus">Хранилище: проверка...</div>
+      </div>
+    </div>
+
+    <div id="exercisesContainer"></div>
+    <button id="addExerciseBtn" class="btn-accent add-ex-btn">+ Добавить упражнение</button>
+  </div>
+
+  <div class="timer-bar">
+    <div class="timer-inner">
+      <div>
+        <div style="font-size:10px; color:var(--muted); text-transform:uppercase;">Отдых</div>
+        <div class="timer-time" id="timerDisplay">00:00</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button data-sec="30">30с</button>
+        <button data-sec="60">60с</button>
+        <button data-sec="90">90с</button>
+        <button id="timerToggleBtn" class="btn-accent">Старт</button>
+        <button id="timerResetBtn">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'irontrack_v2_state';
+    const memoryFallback = { raw: null };
+
+    const DEFAULT_DAY_1 = [
+      {
+        id: 'ex-1',
+        name: 'Подъём на бицепс',
+        group: 'Руки',
+        note: 'Гантели (вес одной гантели)',
+        sets: [
+          { weight: 7, reps: 22, done: false },
+          { weight: 7, reps: 18, done: false }
+        ]
+      },
+      {
+        id: 'ex-2',
+        name: 'Отжимания',
+        group: 'Грудь',
+        note: 'Условная нагрузка на руки (~20 кг), медленный спуск',
+        sets: [
+          { weight: 20, reps: 20, done: false },
+          { weight: 20, reps: 25, done: false }
+        ]
+      },
+      {
+        id: 'ex-3',
+        name: 'Выпады',
+        group: 'Ноги',
+        note: '2 гантели (~7 кг каждая), суммарно ~15 кг',
+        sets: [
+          { weight: 15, reps: 30, done: false },
+          { weight: 15, reps: 20, done: false }
+        ]
+      },
+      {
+        id: 'ex-4',
+        name: 'Обратным хватом',
+        group: 'Руки',
+        note: 'Гантели стоя',
+        sets: [
+          { weight: 7, reps: 20, done: false },
+          { weight: 7, reps: 20, done: false }
+        ]
+      },
+      {
+        id: 'ex-5',
+        name: 'Штанга на бицепс',
+        group: 'Руки',
+        note: 'Штанга / стоя',
+        sets: [
+          { weight: 18, reps: 10, done: false },
+          { weight: 18, reps: 10, done: false }
+        ]
+      }
+    ];
+
+    function makeDefaultState() {
+      const days = {};
+      for (let i = 1; i <= 24; i++) {
+        days[i] = i === 1 ? structuredClone(DEFAULT_DAY_1) : [];
+      }
+      return { currentDay: 1, totalDays: 24, focusMode: false, calCollapsed: false, days };
+    }
+
+    let storageAvailable = false;
+    function readStorage() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        storageAvailable = true;
+        return raw;
+      } catch (_) {
+        storageAvailable = false;
+        return memoryFallback.raw;
+      }
+    }
+
+    function writeStorage(raw) {
+      memoryFallback.raw = raw;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, raw);
+        storageAvailable = true;
+        setStatus('Автосохранение активно (localStorage).');
+      } catch (_) {
+        storageAvailable = false;
+        setStatus('Внимание: localStorage недоступен в этом окне. Используйте Экспорт JSON.');
+      }
+    }
+
+    function setStatus(text) {
+      const el = document.getElementById('storageStatus');
+      if (el) el.textContent = text;
+    }
+
+    function loadState() {
+      const raw = readStorage();
+      if (!raw) return makeDefaultState();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.days) return makeDefaultState();
+        return parsed;
+      } catch (_) {
+        return makeDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeExerciseIndex = 0;
+
+    function saveState() {
+      writeStorage(JSON.stringify(state));
+    }
+
+    function getDayExercises(day = state.currentDay) {
+      if (!Array.isArray(state.days[day])) state.days[day] = [];
+      return state.days[day];
+    }
+
+    function renderStats() {
+      const exercises = getDayExercises();
+      let totalSets = 0, doneSets = 0, volume = 0;
+      exercises.forEach(ex => {
+        (ex.sets || []).forEach(s => {
+          totalSets++;
+          if (s.done) {
+            doneSets++;
+            volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+          }
+        });
+      });
+      const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+      document.getElementById('statSets').textContent = `${doneSets} / ${totalSets}`;
+      document.getElementById('statVolume').textContent = `${volume.toLocaleString('ru-RU')} кг`;
+      document.getElementById('statPct').textContent = `${pct}%`;
+      document.getElementById('statBar').style.width = `${pct}%`;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      const body = document.getElementById('calendarBody');
+      const toggleBtn = document.getElementById('toggleCalBtn');
+      body.style.display = state.calCollapsed ? 'none' : 'block';
+      toggleBtn.textContent = state.calCollapsed ? 'Развернуть' : 'Свернуть';
+
+      document.getElementById('currentDayBadge').textContent = `День ${state.currentDay}`;
+      let closedCount = 0;
+      grid.innerHTML = '';
+
+      for (let d = 1; d <= state.totalDays; d++) {
+        const list = getDayExercises(d);
+        let total = 0, done = 0;
+        list.forEach(ex => (ex.sets || []).forEach(s => { total++; if (s.done) done++; }));
+
+        let dotClass = '';
+        if (total > 0 && done === total) { dotClass = 'done'; closedCount++; }
+        else if (done > 0) { dotClass = 'partial'; }
+
+        const cell = document.createElement('button');
+        cell.className = `day-cell ${d === state.currentDay ? 'active' : ''}`;
+        cell.innerHTML = `<span>${d}</span><span class="dot ${dotClass}"></span>`;
+        cell.onclick = () => {
+          state.currentDay = d;
+          activeExerciseIndex = 0;
+          saveState();
+          renderAll();
+        };
+        grid.appendChild(cell);
+      }
+      document.getElementById('closedDaysInfo').textContent = `Закрыто дней: ${closedCount} из ${state.totalDays}`;
+    }
+
+    function renderExercises() {
+      const container = document.getElementById('exercisesContainer');
+      const exercises = getDayExercises();
+      container.innerHTML = '';
+
+      const list = state.focusMode
+        ? exercises.map((ex, idx) => ({ ex, idx })).filter(x => x.idx === activeExerciseIndex)
+        : exercises.map((ex, idx) => ({ ex, idx }));
+
+      if (state.focusMode && exercises.length > 0) {
+        const tabs = document.createElement('div');
+        tabs.className = 'day-toolbar';
+        tabs.style.marginBottom = '10px';
+        exercises.forEach((ex, idx) => {
+          const b = document.createElement('button');
+          b.textContent = `${idx + 1}. ${ex.name}`;
+          if (idx === activeExerciseIndex) b.className = 'btn-accent';
+          b.onclick = () => { activeExerciseIndex = idx; renderExercises(); };
+          tabs.appendChild(b);
+        });
+        container.appendChild(tabs);
+      }
+
+      if (!exercises.length) {
+        const empty = document.createElement('div');
+        empty.className = 'panel';
+        empty.innerHTML = '<strong>День пуст</strong><div class="subtitle">Нажмите «+ Добавить упражнение» или «Копировать день».</div>';
+        container.appendChild(empty);
+        return;
+      }
+
+      list.forEach(({ ex, idx }) => {
+        const card = document.createElement('div');
+        card.className = 'ex-card';
+        const doneCount = (ex.sets || []).filter(s => s.done).length;
+
+        card.innerHTML = `
+          <div class="ex-top">
+            <div>
+              <div class="ex-title">${escapeHtml(ex.name)} <span class="badge">${escapeHtml(ex.group || 'Общее')}</span></div>
+              ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ''}
+            </div>
+            <div class="ex-controls">
+              <button data-act="up" title="Вверх">▲</button>
+              <button data-act="down" title="Вниз">▼</button>
+              <button data-act="edit" title="Изменить">✎</button>
+              <button data-act="del" class="btn-danger" title="Удалить">✕</button>
+            </div>
+          </div>
+          <div class="sets-head">
+            <span>#</span><span>Вес</span><span>Повторы</span><span>OK</span><span></span>
+          </div>
+          <div class="sets-list"></div>
+          <div class="ex-foot">
+            <span>Выполнено: ${doneCount} из ${(ex.sets || []).length}</span>
+            <button data-act="addSet">+ Добавить подход</button>
+          </div>
+        `;
+
+        card.querySelector('[data-act="up"]').onclick = () => moveExercise(idx, -1);
+        card.querySelector('[data-act="down"]').onclick = () => moveExercise(idx, 1);
+        card.querySelector('[data-act="edit"]').onclick = () => editExercise(idx);
+        card.querySelector('[data-act="del"]').onclick = () => deleteExercise(idx);
+        card.querySelector('[data-act="addSet"]').onclick = () => addSet(idx);
+
+        const setsList = card.querySelector('.sets-list');
+        (ex.sets || []).forEach((s, sIdx) => {
+          const row = document.createElement('div');
+          row.className = `set-row ${s.done ? 'done' : ''}`;
+          row.innerHTML = `
+            <span style="text-align:center; font-weight:700; color:var(--muted)">${sIdx + 1}</span>
+            <div class="input-wrap"><input type="number" step="0.5" value="${s.weight}" aria-label="Вес" /><span class="unit">кг</span></div>
+            <div class="input-wrap"><input type="number" value="${s.reps}" aria-label="Повторы" /><span class="unit">пов</span></div>
+            <button class="check-btn ${s.done ? 'done' : ''}">${s.done ? '✓' : 'OK'}</button>
+            <button class="btn-danger" title="Удалить подход">✕</button>
+          `;
+          const [wInput, rInput] = row.querySelectorAll('input');
+          wInput.onchange = () => { s.weight = Number(wInput.value) || 0; saveState(); renderStats(); };
+          rInput.onchange = () => { s.reps = Number(rInput.value) || 0; saveState(); renderStats(); };
+
+          const [okBtn, delBtn] = row.querySelectorAll('button');
+          okBtn.onclick = () => {
+            s.done = !s.done;
+            saveState();
+            renderAll();
+            if (s.done && timerRemaining === 0) startTimer(60);
+          };
+          delBtn.onclick = () => {
+            ex.sets.splice(sIdx, 1);
+            saveState();
+            renderAll();
+          };
+          setsList.appendChild(row);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function moveExercise(idx, delta) {
+      const list = getDayExercises();
+      const target = idx + delta;
+      if (target < 0 || target >= list.length) return;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      activeExerciseIndex = target;
+      saveState();
+      renderExercises();
+    }
+
+    function editExercise(idx) {
+      const list = getDayExercises();
+      const ex = list[idx];
+      const name = prompt('Название упражнения:', ex.name);
+      if (name === null) return;
+      const group = prompt('Группа мышц:', ex.group || '');
+      if (group === null) return;
+      const note = prompt('Заметка (вес, формат, хват):', ex.note || '');
+      if (note === null) return;
+      ex.name = name.trim() || ex.name;
+      ex.group = group.trim();
+      ex.note = note.trim();
+      saveState();
+      renderExercises();
+    }
+
+    function deleteExercise(idx) {
+      const list = getDayExercises();
+      if (!confirm(`Удалить «${list[idx].name}»?`)) return;
+      list.splice(idx, 1);
+      activeExerciseIndex = Math.max(0, Math.min(activeExerciseIndex, list.length - 1));
+      saveState();
+      renderAll();
+    }
+
+    function addSet(idx) {
+      const ex = getDayExercises()[idx];
+      const last = ex.sets[ex.sets.length - 1] || { weight: 10, reps: 10 };
+      ex.sets.push({ weight: last.weight, reps: last.reps, done: false });
+      saveState();
+      renderAll();
+    }
+
+    document.getElementById('addExerciseBtn').onclick = () => {
+      const name = prompt('Название нового упражнения:');
+      if (!name || !name.trim()) return;
+      const group = prompt('Группа мышц:', 'Общее') || 'Общее';
+      const note = prompt('Заметка (необязательно):', '') || '';
+      const list = getDayExercises();
+      list.push({
+        id: 'ex-' + Date.now(),
+        name: name.trim(),
+        group: group.trim(),
+        note: note.trim(),
+        sets: [{ weight: 10, reps: 12, done: false }]
+      });
+      activeExerciseIndex = list.length - 1;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('toggleViewBtn').onclick = () => {
+      state.focusMode = !state.focusMode;
+      document.getElementById('toggleViewBtn').textContent = state.focusMode ? 'По 1' : 'Список';
+      saveState();
+      renderExercises();
+    };
+
+    document.getElementById('toggleCalBtn').onclick = () => {
+      state.calCollapsed = !state.calCollapsed;
+      saveState();
+      renderCalendar();
+    };
+
+    document.getElementById('addDayBtn').onclick = () => {
+      state.totalDays += 1;
+      state.days[state.totalDays] = [];
+      state.currentDay = state.totalDays;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('copyDayBtn').onclick = () => {
+      const source = structuredClone(getDayExercises());
+      source.forEach(ex => (ex.sets || []).forEach(s => { s.done = false; }));
+      const nextDay = state.currentDay < state.totalDays ? state.currentDay + 1 : state.currentDay;
+      state.days[nextDay] = source;
+      state.currentDay = nextDay;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('clearDayBtn').onclick = () => {
+      if (!confirm(`Очистить все упражнения в Дне ${state.currentDay}?`)) return;
+      state.days[state.currentDay] = [];
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('resetDayBtn').onclick = () => {
+      getDayExercises().forEach(ex => (ex.sets || []).forEach(s => { s.done = false; }));
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('exportJsonBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `irontrack-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const fileInput = document.getElementById('importFileInput');
+    document.getElementById('importJsonBtn').onclick = () => fileInput.click();
+    fileInput.onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !parsed.days) throw new Error('Invalid format');
+          state = parsed;
+          saveState();
+          renderAll();
+        } catch (_) {
+          alert('Не удалось прочитать JSON-файл.');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // Таймер отдыха
+    let timerRemaining = 0;
+    let timerInterval = null;
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
+      const s = String(timerRemaining % 60).padStart(2, '0');
+      timerDisplay.textContent = `${m}:${s}`;
+      timerToggleBtn.textContent = timerInterval ? 'Пауза' : 'Старт';
+    }
+
+    function startTimer(seconds) {
+      if (typeof seconds === 'number') timerRemaining = seconds;
+      if (timerRemaining <= 0) timerRemaining = 60;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timerRemaining--;
+        if (timerRemaining <= 0) {
+          timerRemaining = 0;
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        updateTimerDisplay();
+      }, 1000);
+      updateTimerDisplay();
+    }
+
+    document.querySelectorAll('[data-sec]').forEach(btn => {
+      btn.onclick = () => startTimer(Number(btn.dataset.sec));
+    });
+    timerToggleBtn.onclick = () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerDisplay();
+      } else {
+        startTimer();
+      }
+    };
+    document.getElementById('timerResetBtn').onclick = () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 0;
+      updateTimerDisplay();
+    };
+
+    function renderAll() {
+      renderStats();
+      renderCalendar();
+      renderExercises();
+      saveState();
+    }
+
+    document.getElementById('toggleViewBtn').textContent = state.focusMode ? 'По 1' : 'Список';
+    renderAll();
+    updateTimerDisplay();
+    setStatus(storageAvailable ? 'Автосохранение активно (localStorage).' : 'Режим памяти: делайте Экспорт JSON.');
+  </script>
+</body>
+</html>
