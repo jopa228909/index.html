@@ -18,6 +18,7 @@
       --purple-soft: rgba(124, 58, 237, 0.22);
       --danger: #ef4444;
       --warn: #f59e0b;
+      --cyan: #38bdf8;
     }
 
     * { box-sizing: border-box; }
@@ -101,6 +102,48 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
       margin-bottom: 12px;
+    }
+
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .metric-val { font-size: 19px; font-weight: 800; margin-top: 3px; color: var(--cyan); }
+    .metric-val.good { color: var(--accent); }
+    .metric-val.warn { color: var(--warn); }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .muscle-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .muscle-row { display: grid; grid-template-columns: 112px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+    .muscle-bar { height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .muscle-bar > div { height: 100%; background: linear-gradient(90deg, var(--purple), var(--accent)); transition: width 0.2s; }
+
+    .profile-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .profile-row input {
+      width: 72px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 5px 7px;
+      font-weight: 700;
     }
 
     .stat {
@@ -306,6 +349,50 @@
     <div class="panel">
       <div class="panel-head">
         <div>
+          <strong>Аналитика тренировки</strong>
+          <span class="badge" id="scoreGradeBadge">—</span>
+          <div class="subtitle">Оценка, КПД, ккал и вклад по мышцам (модель, не медзамер)</div>
+        </div>
+        <button id="toggleAnalyticsBtn">Свернуть</button>
+      </div>
+
+      <div id="analyticsBody">
+        <div class="analytics-grid">
+          <div class="metric-box">
+            <div class="stat-label">Оценка</div>
+            <div class="metric-val good" id="metricScore">0 / 100</div>
+            <div class="metric-sub" id="metricScoreSub">Отметь подходы для расчёта</div>
+          </div>
+          <div class="metric-box">
+            <div class="stat-label">КПД</div>
+            <div class="metric-val" id="metricEfficiency">0%</div>
+            <div class="metric-sub" id="metricEffSub">Факт / план + плотность</div>
+          </div>
+          <div class="metric-box">
+            <div class="stat-label">Ккал (оценка)</div>
+            <div class="metric-val warn" id="metricKcal">0 ккал</div>
+            <div class="metric-sub" id="metricKcalSub">По MET и тоннажу</div>
+          </div>
+          <div class="metric-box">
+            <div class="stat-label">Топ мышца</div>
+            <div class="metric-val" id="metricTopMuscle">—</div>
+            <div class="metric-sub" id="metricTopSub">Нет данных</div>
+          </div>
+        </div>
+
+        <div class="muscle-list" id="muscleBreakdown"></div>
+
+        <div class="profile-row">
+          <span>Профиль:</span>
+          <label>Вес <input type="number" id="weightInput" min="30" max="200" step="0.5" /> кг</label>
+          <label>Рост <input type="number" id="heightInput" min="120" max="230" step="1" /> см</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
           <strong>Адвент-календарь</strong>
           <span class="badge" id="currentDayBadge">День 1</span>
           <div class="subtitle" id="closedDaysInfo">Закрыто дней: 0 из 24</div>
@@ -353,11 +440,33 @@
     const STORAGE_KEY = 'irontrack_v2_state';
     const memoryFallback = { raw: null };
 
+    // Матрица вклада мышц и базовый MET для аналитики
+    const EXERCISE_PROFILES = [
+      { match: ['выпад', 'квадрицепс'], muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
+      { match: ['присед', 'гир'], muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
+      { match: ['носоч', 'икр'], muscles: { 'Икры': 0.85, 'Стопа/голень': 0.15 }, met: 3.6 },
+      { match: ['отжим', 'груд'], muscles: { 'Грудь': 0.6, 'Трицепс': 0.25, 'Плечи': 0.15 }, met: 4.5 },
+      { match: ['трицепс', 'головой'], muscles: { 'Трицепс': 0.85, 'Плечи': 0.15 }, met: 3.8 },
+      { match: ['обратным хват', 'предплеч'], muscles: { 'Бицепс': 0.45, 'Предплечья': 0.45, 'Плечи': 0.1 }, met: 3.8 },
+      { match: ['молот'], muscles: { 'Бицепс': 0.6, 'Предплечья': 0.3, 'Плечи': 0.1 }, met: 3.8 },
+      { match: ['штанга', 'бицепс'], muscles: { 'Бицепс': 0.78, 'Предплечья': 0.22 }, met: 4.0 },
+      { match: ['тяга на бицепс', 'бицепс'], muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 }
+    ];
+
+    function getExerciseProfile(ex) {
+      const hay = `${ex.name || ''} ${ex.group || ''}`.toLowerCase();
+      for (const p of EXERCISE_PROFILES) {
+        if (p.match.some(token => hay.includes(token))) return p;
+      }
+      const g = (ex.group || 'Общее').trim();
+      return { muscles: { [g]: 1 }, met: 4.0 };
+    }
+
     const DEFAULT_DAY_1 = [
       {
         id: 'ex-1',
-        name: 'Подъём на бицепс',
-        group: 'Руки',
+        name: 'Тяга на бицепс',
+        group: 'Бицепс',
         note: 'Гантели (вес одной гантели)',
         sets: [
           { weight: 7, reps: 22, done: false },
@@ -366,7 +475,7 @@
       },
       {
         id: 'ex-2',
-        name: 'Отжимания',
+        name: 'Отжимания (грудь)',
         group: 'Грудь',
         note: 'Условная нагрузка на руки (~20 кг), медленный спуск',
         sets: [
@@ -376,8 +485,8 @@
       },
       {
         id: 'ex-3',
-        name: 'Выпады',
-        group: 'Ноги',
+        name: 'Выпады (квадрицепс)',
+        group: 'Квадрицепс',
         note: '2 гантели (~7 кг каждая), суммарно ~15 кг',
         sets: [
           { weight: 15, reps: 30, done: false },
@@ -386,8 +495,8 @@
       },
       {
         id: 'ex-4',
-        name: 'Обратным хватом',
-        group: 'Руки',
+        name: 'Тяга обратным хватом (бицепс/предплечье)',
+        group: 'Предплечья',
         note: 'Гантели стоя',
         sets: [
           { weight: 7, reps: 20, done: false },
@@ -396,12 +505,52 @@
       },
       {
         id: 'ex-5',
-        name: 'Штанга на бицепс',
-        group: 'Руки',
+        name: 'Тяга штанги (бицепс)',
+        group: 'Бицепс',
         note: 'Штанга / стоя',
         sets: [
           { weight: 18, reps: 10, done: false },
           { weight: 18, reps: 10, done: false }
+        ]
+      },
+      {
+        id: 'ex-6',
+        name: 'Тяга на трицепс (за головой)',
+        group: 'Трицепс',
+        note: 'Над головой',
+        sets: [
+          { weight: 7, reps: 15, done: false },
+          { weight: 7, reps: 15, done: false }
+        ]
+      },
+      {
+        id: 'ex-7',
+        name: 'Приседания с гирей',
+        group: 'Квадрицепс',
+        note: 'Гиря у груди',
+        sets: [
+          { weight: 16, reps: 15, done: false },
+          { weight: 16, reps: 15, done: false }
+        ]
+      },
+      {
+        id: 'ex-8',
+        name: 'Подъём на носочки с гирей (икры)',
+        group: 'Икры',
+        note: 'Пауза внизу',
+        sets: [
+          { weight: 16, reps: 25, done: false },
+          { weight: 16, reps: 25, done: false }
+        ]
+      },
+      {
+        id: 'ex-9',
+        name: 'Молотки',
+        group: 'Бицепс',
+        note: 'Нейтральный хват',
+        sets: [
+          { weight: 7, reps: 18, done: false },
+          { weight: 7, reps: 18, done: false }
         ]
       }
     ];
@@ -411,7 +560,16 @@
       for (let i = 1; i <= 24; i++) {
         days[i] = i === 1 ? structuredClone(DEFAULT_DAY_1) : [];
       }
-      return { currentDay: 1, totalDays: 24, focusMode: false, calCollapsed: false, days };
+      return {
+        currentDay: 1,
+        totalDays: 24,
+        focusMode: false,
+        calCollapsed: false,
+        analyticsCollapsed: false,
+        bodyWeightKg: 55,
+        heightCm: 165,
+        days
+      };
     }
 
     let storageAvailable = false;
@@ -449,6 +607,8 @@
       try {
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.days) return makeDefaultState();
+        parsed.bodyWeightKg = Number(parsed.bodyWeightKg) || 55;
+        parsed.heightCm = Number(parsed.heightCm) || 165;
         return parsed;
       } catch (_) {
         return makeDefaultState();
@@ -484,6 +644,114 @@
       document.getElementById('statVolume').textContent = `${volume.toLocaleString('ru-RU')} кг`;
       document.getElementById('statPct').textContent = `${pct}%`;
       document.getElementById('statBar').style.width = `${pct}%`;
+    }
+
+    function renderAnalytics() {
+      const body = document.getElementById('analyticsBody');
+      const btn = document.getElementById('toggleAnalyticsBtn');
+      body.style.display = state.analyticsCollapsed ? 'none' : 'block';
+      btn.textContent = state.analyticsCollapsed ? 'Развернуть' : 'Свернуть';
+
+      const weightInput = document.getElementById('weightInput');
+      const heightInput = document.getElementById('heightInput');
+      weightInput.value = state.bodyWeightKg || 55;
+      heightInput.value = state.heightCm || 165;
+
+      const exercises = getDayExercises();
+      let totalSets = 0, doneSets = 0, totalVolume = 0, doneVolume = 0;
+      let weightedMet = 0, metWeight = 0;
+      const muscleLoad = {};
+
+      exercises.forEach(ex => {
+        const profile = getExerciseProfile(ex);
+        let exDoneVolume = 0;
+        let exDoneSets = 0;
+
+        (ex.sets || []).forEach(s => {
+          const vol = (Number(s.weight) || 0) * (Number(s.reps) || 0);
+          totalSets++;
+          totalVolume += vol;
+          if (s.done) {
+            doneSets++;
+            doneVolume += vol;
+            exDoneVolume += vol;
+            exDoneSets++;
+          }
+        });
+
+        const loadUnits = exDoneVolume > 0 ? exDoneVolume : exDoneSets * 100;
+        if (loadUnits > 0) {
+          weightedMet += profile.met * loadUnits;
+          metWeight += loadUnits;
+          Object.entries(profile.muscles).forEach(([muscle, share]) => {
+            muscleLoad[muscle] = (muscleLoad[muscle] || 0) + loadUnits * share;
+          });
+        }
+      });
+
+      const completion = totalSets ? doneSets / totalSets : 0;
+      const volRatio = totalVolume > 0 ? Math.min(1.15, doneVolume / totalVolume) : completion;
+      const score = totalSets === 0
+        ? 0
+        : Math.max(0, Math.min(100, Math.round(completion * 68 + Math.min(1, volRatio) * 22 + (doneSets >= 6 ? 10 : doneSets * 1.5))));
+
+      const efficiency = totalSets === 0
+        ? 0
+        : Math.max(0, Math.min(100, Math.round((completion * 0.75 + Math.min(1, volRatio) * 0.25) * 100)));
+
+      const bw = Math.max(30, Number(state.bodyWeightKg) || 55);
+      const heightFactor = 1 + ((Number(state.heightCm) || 165) - 165) * 0.0015;
+      const avgMet = metWeight ? weightedMet / metWeight : 4.0;
+      // Оценка длительности: ~1.8 мин на выполненный подход (работа + отдых)
+      const estHours = (doneSets * 1.8) / 60;
+      const volumeBonusKcal = doneVolume * 0.008;
+      const kcal = Math.round((avgMet * bw * estHours * heightFactor) + volumeBonusKcal);
+
+      const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 50 ? 'B' : score > 0 ? 'C' : '—';
+      document.getElementById('scoreGradeBadge').textContent = `Ранг ${grade}`;
+
+      const scoreEl = document.getElementById('metricScore');
+      scoreEl.textContent = `${score} / 100`;
+      scoreEl.className = `metric-val ${score >= 70 ? 'good' : score >= 45 ? 'warn' : ''}`;
+      document.getElementById('metricScoreSub').textContent = totalSets
+        ? `Закрыто ${doneSets} из ${totalSets} подходов`
+        : 'Добавь упражнения в день';
+
+      document.getElementById('metricEfficiency').textContent = `${efficiency}%`;
+      document.getElementById('metricEffSub').textContent = `Объём: ${Math.round(volRatio * 100)}% от плана`;
+
+      document.getElementById('metricKcal').textContent = `${kcal} ккал`;
+      document.getElementById('metricKcalSub').textContent = `~${(estHours * 60).toFixed(0)} мин · MET ${avgMet.toFixed(1)}`;
+
+      const sortedMuscles = Object.entries(muscleLoad).sort((a, b) => b[1] - a[1]);
+      const sumMuscle = sortedMuscles.reduce((acc, [, v]) => acc + v, 0);
+
+      const breakdownEl = document.getElementById('muscleBreakdown');
+      breakdownEl.innerHTML = '';
+
+      if (!sortedMuscles.length || sumMuscle === 0) {
+        document.getElementById('metricTopMuscle').textContent = '—';
+        document.getElementById('metricTopSub').textContent = 'Отметь хотя бы 1 подход';
+        breakdownEl.innerHTML = '<div class="subtitle">Вклад по мышцам появится после отметки подходов.</div>';
+        return;
+      }
+
+      const [topName, topVal] = sortedMuscles[0];
+      const topPct = Math.round((topVal / sumMuscle) * 100);
+      document.getElementById('metricTopMuscle').textContent = topName;
+      document.getElementById('metricTopSub').textContent = `${topPct}% суммарного вклада`;
+
+      sortedMuscles.slice(0, 6).forEach(([muscle, val]) => {
+        const pct = Math.round((val / sumMuscle) * 100);
+        const row = document.createElement('div');
+        row.className = 'muscle-row';
+        row.innerHTML = `
+          <span>${escapeHtml(muscle)}</span>
+          <div class="muscle-bar"><div style="width:${pct}%"></div></div>
+          <span style="text-align:right; font-weight:700;">${pct}%</span>
+        `;
+        breakdownEl.appendChild(row);
+      });
     }
 
     function renderCalendar() {
@@ -597,8 +865,8 @@
             <button class="btn-danger" title="Удалить подход">✕</button>
           `;
           const [wInput, rInput] = row.querySelectorAll('input');
-          wInput.onchange = () => { s.weight = Number(wInput.value) || 0; saveState(); renderStats(); };
-          rInput.onchange = () => { s.reps = Number(rInput.value) || 0; saveState(); renderStats(); };
+          wInput.onchange = () => { s.weight = Number(wInput.value) || 0; saveState(); renderStats(); renderAnalytics(); };
+          rInput.onchange = () => { s.reps = Number(rInput.value) || 0; saveState(); renderStats(); renderAnalytics(); };
 
           const [okBtn, delBtn] = row.querySelectorAll('button');
           okBtn.onclick = () => {
@@ -647,6 +915,7 @@
       ex.note = note.trim();
       saveState();
       renderExercises();
+      renderAnalytics();
     }
 
     function deleteExercise(idx) {
@@ -665,6 +934,24 @@
       saveState();
       renderAll();
     }
+
+    document.getElementById('toggleAnalyticsBtn').onclick = () => {
+      state.analyticsCollapsed = !state.analyticsCollapsed;
+      saveState();
+      renderAnalytics();
+    };
+
+    document.getElementById('weightInput').onchange = e => {
+      state.bodyWeightKg = Math.max(30, Number(e.target.value) || 55);
+      saveState();
+      renderAnalytics();
+    };
+
+    document.getElementById('heightInput').onchange = e => {
+      state.heightCm = Math.max(120, Number(e.target.value) || 165);
+      saveState();
+      renderAnalytics();
+    };
 
     document.getElementById('addExerciseBtn').onclick = () => {
       const name = prompt('Название нового упражнения:');
@@ -749,6 +1036,8 @@
           const parsed = JSON.parse(String(reader.result));
           if (!parsed || !parsed.days) throw new Error('Invalid format');
           state = parsed;
+          state.bodyWeightKg = Number(state.bodyWeightKg) || 55;
+          state.heightCm = Number(state.heightCm) || 165;
           saveState();
           renderAll();
         } catch (_) {
@@ -808,6 +1097,7 @@
 
     function renderAll() {
       renderStats();
+      renderAnalytics();
       renderCalendar();
       renderExercises();
       saveState();
