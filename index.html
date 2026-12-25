@@ -70,7 +70,7 @@
     .title { font-size: 18px; font-weight: 700; line-height: 1.1; }
     .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .actions { display: flex; gap: 8px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     button, .btn {
       background: var(--card-2);
@@ -95,6 +95,23 @@
       background: rgba(239, 68, 68, 0.14);
       color: #fca5a5;
       border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .session-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .session-banner.active {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.09), var(--card));
     }
 
     .stats {
@@ -182,6 +199,10 @@
       background: var(--purple-soft);
       color: #ddd6fe;
     }
+    .badge.live {
+      background: var(--accent-soft);
+      color: #86efac;
+    }
 
     .calendar-grid {
       display: grid;
@@ -226,6 +247,39 @@
     .ex-title { font-size: 17px; font-weight: 700; }
     .ex-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .ex-controls { display: flex; gap: 6px; }
+
+    .plan-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+      background: var(--card-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .plan-field label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .plan-field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    @media (max-width: 540px) {
+      .plan-box { grid-template-columns: repeat(2, 1fr); }
+      .plan-box button { grid-column: 1 / -1; }
+    }
 
     .sets-head, .set-row {
       display: grid;
@@ -330,6 +384,18 @@
       </div>
     </div>
 
+    <div class="session-banner" id="sessionBanner">
+      <div>
+        <strong id="sessionTitle">Режим плана (до тренировки)</strong>
+        <span class="badge" id="sessionBadge">План</span>
+        <div class="subtitle" id="sessionSub">Выставь подходы, вес и примерные повторы, затем нажми «Начать тренировку».</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="startWorkoutBtn" class="btn-accent">Начать тренировку</button>
+        <button id="backToPlanBtn" style="display:none;">В план</button>
+      </div>
+    </div>
+
     <div class="stats">
       <div class="stat">
         <div class="stat-label">Подходы</div>
@@ -351,7 +417,7 @@
         <div>
           <strong>Аналитика тренировки</strong>
           <span class="badge" id="scoreGradeBadge">—</span>
-          <div class="subtitle">Оценка, КПД, ккал и вклад по мышцам (модель, не медзамер)</div>
+          <div class="subtitle">Оценка, КПД по плану, ккал и вклад по мышцам (модель, не медзамер)</div>
         </div>
         <button id="toggleAnalyticsBtn">Свернуть</button>
       </div>
@@ -364,9 +430,9 @@
             <div class="metric-sub" id="metricScoreSub">Отметь подходы для расчёта</div>
           </div>
           <div class="metric-box">
-            <div class="stat-label">КПД</div>
+            <div class="stat-label">КПД (факт / план)</div>
             <div class="metric-val" id="metricEfficiency">0%</div>
-            <div class="metric-sub" id="metricEffSub">Факт / план + плотность</div>
+            <div class="metric-sub" id="metricEffSub">Ожидает старта тренировки</div>
           </div>
           <div class="metric-box">
             <div class="stat-label">Ккал (оценка)</div>
@@ -440,7 +506,6 @@
     const STORAGE_KEY = 'irontrack_v2_state';
     const memoryFallback = { raw: null };
 
-    // Матрица вклада мышц и базовый MET для аналитики
     const EXERCISE_PROFILES = [
       { match: ['выпад', 'квадрицепс'], muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
       { match: ['присед', 'гир'], muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
@@ -462,103 +527,31 @@
       return { muscles: { [g]: 1 }, met: 4.0 };
     }
 
+    function createSets(count, weight, reps) {
+      const n = Math.max(1, Math.min(20, Number(count) || 1));
+      const w = Math.max(0, Number(weight) || 0);
+      const r = Math.max(1, Number(reps) || 1);
+      return Array.from({ length: n }, () => ({ weight: w, reps: r, done: false }));
+    }
+
     const DEFAULT_DAY_1 = [
-      {
-        id: 'ex-1',
-        name: 'Тяга на бицепс',
-        group: 'Бицепс',
-        note: 'Гантели (вес одной гантели)',
-        sets: [
-          { weight: 7, reps: 22, done: false },
-          { weight: 7, reps: 18, done: false }
-        ]
-      },
-      {
-        id: 'ex-2',
-        name: 'Отжимания (грудь)',
-        group: 'Грудь',
-        note: 'Условная нагрузка на руки (~20 кг), медленный спуск',
-        sets: [
-          { weight: 20, reps: 20, done: false },
-          { weight: 20, reps: 25, done: false }
-        ]
-      },
-      {
-        id: 'ex-3',
-        name: 'Выпады (квадрицепс)',
-        group: 'Квадрицепс',
-        note: '2 гантели (~7 кг каждая), суммарно ~15 кг',
-        sets: [
-          { weight: 15, reps: 30, done: false },
-          { weight: 15, reps: 20, done: false }
-        ]
-      },
-      {
-        id: 'ex-4',
-        name: 'Тяга обратным хватом (бицепс/предплечье)',
-        group: 'Предплечья',
-        note: 'Гантели стоя',
-        sets: [
-          { weight: 7, reps: 20, done: false },
-          { weight: 7, reps: 20, done: false }
-        ]
-      },
-      {
-        id: 'ex-5',
-        name: 'Тяга штанги (бицепс)',
-        group: 'Бицепс',
-        note: 'Штанга / стоя',
-        sets: [
-          { weight: 18, reps: 10, done: false },
-          { weight: 18, reps: 10, done: false }
-        ]
-      },
-      {
-        id: 'ex-6',
-        name: 'Тяга на трицепс (за головой)',
-        group: 'Трицепс',
-        note: 'Над головой',
-        sets: [
-          { weight: 7, reps: 15, done: false },
-          { weight: 7, reps: 15, done: false }
-        ]
-      },
-      {
-        id: 'ex-7',
-        name: 'Приседания с гирей',
-        group: 'Квадрицепс',
-        note: 'Гиря у груди',
-        sets: [
-          { weight: 16, reps: 15, done: false },
-          { weight: 16, reps: 15, done: false }
-        ]
-      },
-      {
-        id: 'ex-8',
-        name: 'Подъём на носочки с гирей (икры)',
-        group: 'Икры',
-        note: 'Пауза внизу',
-        sets: [
-          { weight: 16, reps: 25, done: false },
-          { weight: 16, reps: 25, done: false }
-        ]
-      },
-      {
-        id: 'ex-9',
-        name: 'Молотки',
-        group: 'Бицепс',
-        note: 'Нейтральный хват',
-        sets: [
-          { weight: 7, reps: 18, done: false },
-          { weight: 7, reps: 18, done: false }
-        ]
-      }
+      { id: 'ex-1', name: 'Тяга на бицепс', group: 'Бицепс', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
+      { id: 'ex-2', name: 'Отжимания (грудь)', group: 'Грудь', note: 'Условная нагрузка (~20 кг)', planSets: 2, planWeight: 20, planReps: 22, sets: createSets(2, 20, 22) },
+      { id: 'ex-3', name: 'Выпады (квадрицепс)', group: 'Квадрицепс', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25, sets: createSets(2, 15, 25) },
+      { id: 'ex-4', name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
+      { id: 'ex-5', name: 'Тяга штанги (бицепс)', group: 'Бицепс', note: 'Штанга / стоя', planSets: 2, planWeight: 18, planReps: 10, sets: createSets(2, 18, 10) },
+      { id: 'ex-6', name: 'Тяга на трицепс (за головой)', group: 'Трицепс', note: 'Над головой', planSets: 2, planWeight: 7, planReps: 15, sets: createSets(2, 7, 15) },
+      { id: 'ex-7', name: 'Приседания с гирей', group: 'Квадрицепс', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15, sets: createSets(2, 16, 15) },
+      { id: 'ex-8', name: 'Подъём на носочки с гирей (икры)', group: 'Икры', note: 'Пауза внизу', planSets: 2, planWeight: 16, planReps: 25, sets: createSets(2, 16, 25) },
+      { id: 'ex-9', name: 'Молотки', group: 'Бицепс', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18, sets: createSets(2, 7, 18) }
     ];
 
     function makeDefaultState() {
       const days = {};
+      const meta = {};
       for (let i = 1; i <= 24; i++) {
         days[i] = i === 1 ? structuredClone(DEFAULT_DAY_1) : [];
+        meta[i] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
       }
       return {
         currentDay: 1,
@@ -568,7 +561,8 @@
         analyticsCollapsed: false,
         bodyWeightKg: 55,
         heightCm: 165,
-        days
+        days,
+        meta
       };
     }
 
@@ -601,6 +595,18 @@
       if (el) el.textContent = text;
     }
 
+    function normalizeExercise(ex) {
+      const sets = Array.isArray(ex.sets) ? ex.sets : [];
+      const first = sets[0] || { weight: 10, reps: 10 };
+      return {
+        ...ex,
+        planSets: Math.max(1, Number(ex.planSets) || sets.length || 1),
+        planWeight: Number.isFinite(Number(ex.planWeight)) ? Number(ex.planWeight) : (Number(first.weight) || 0),
+        planReps: Math.max(1, Number(ex.planReps) || Number(first.reps) || 10),
+        sets
+      };
+    }
+
     function loadState() {
       const raw = readStorage();
       if (!raw) return makeDefaultState();
@@ -609,6 +615,11 @@
         if (!parsed || !parsed.days) return makeDefaultState();
         parsed.bodyWeightKg = Number(parsed.bodyWeightKg) || 55;
         parsed.heightCm = Number(parsed.heightCm) || 165;
+        parsed.meta = parsed.meta || {};
+        Object.keys(parsed.days).forEach(k => {
+          parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
+          if (!parsed.meta[k]) parsed.meta[k] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+        });
         return parsed;
       } catch (_) {
         return makeDefaultState();
@@ -625,6 +636,55 @@
     function getDayExercises(day = state.currentDay) {
       if (!Array.isArray(state.days[day])) state.days[day] = [];
       return state.days[day];
+    }
+
+    function getDayMeta(day = state.currentDay) {
+      if (!state.meta[day]) state.meta[day] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+      return state.meta[day];
+    }
+
+    function computePlanTotals(exercises) {
+      let plannedSets = 0;
+      let plannedVolume = 0;
+      exercises.forEach(ex => {
+        const n = Math.max(1, Number(ex.planSets) || (ex.sets || []).length || 1);
+        const w = Number(ex.planWeight) || 0;
+        const r = Number(ex.planReps) || 0;
+        plannedSets += n;
+        plannedVolume += n * w * r;
+      });
+      return { plannedSets, plannedVolume };
+    }
+
+    function renderSessionBanner() {
+      const meta = getDayMeta();
+      const exercises = getDayExercises();
+      const { plannedSets, plannedVolume } = computePlanTotals(exercises);
+      const banner = document.getElementById('sessionBanner');
+      const title = document.getElementById('sessionTitle');
+      const badge = document.getElementById('sessionBadge');
+      const sub = document.getElementById('sessionSub');
+      const startBtn = document.getElementById('startWorkoutBtn');
+      const backBtn = document.getElementById('backToPlanBtn');
+
+      if (meta.started) {
+        banner.classList.add('active');
+        title.textContent = `Тренировка идёт (День ${state.currentDay})`;
+        badge.textContent = 'LIVE';
+        badge.className = 'badge live';
+        const baseVol = meta.plannedVolume || plannedVolume;
+        sub.textContent = `План зафиксирован: ${meta.plannedSets || plannedSets} подх. · ${baseVol.toLocaleString('ru-RU')} кг`;
+        startBtn.textContent = 'Обновить план старта';
+        backBtn.style.display = 'inline-block';
+      } else {
+        banner.classList.remove('active');
+        title.textContent = `Режим плана (День ${state.currentDay})`;
+        badge.textContent = 'ПЛАН';
+        badge.className = 'badge';
+        sub.textContent = `Запланировано: ${plannedSets} подх. · ${plannedVolume.toLocaleString('ru-RU')} кг. Нажми «Начать тренировку».`;
+        startBtn.textContent = 'Начать тренировку';
+        backBtn.style.display = 'none';
+      }
     }
 
     function renderStats() {
@@ -652,25 +712,24 @@
       body.style.display = state.analyticsCollapsed ? 'none' : 'block';
       btn.textContent = state.analyticsCollapsed ? 'Развернуть' : 'Свернуть';
 
-      const weightInput = document.getElementById('weightInput');
-      const heightInput = document.getElementById('heightInput');
-      weightInput.value = state.bodyWeightKg || 55;
-      heightInput.value = state.heightCm || 165;
+      document.getElementById('weightInput').value = state.bodyWeightKg || 55;
+      document.getElementById('heightInput').value = state.heightCm || 165;
 
       const exercises = getDayExercises();
-      let totalSets = 0, doneSets = 0, totalVolume = 0, doneVolume = 0;
+      const meta = getDayMeta();
+      const { plannedSets, plannedVolume } = computePlanTotals(exercises);
+      const targetSets = meta.started && meta.plannedSets ? meta.plannedSets : plannedSets;
+      const targetVolume = meta.started && meta.plannedVolume ? meta.plannedVolume : plannedVolume;
+
+      let doneSets = 0, doneVolume = 0;
       let weightedMet = 0, metWeight = 0;
       const muscleLoad = {};
 
       exercises.forEach(ex => {
         const profile = getExerciseProfile(ex);
-        let exDoneVolume = 0;
-        let exDoneSets = 0;
-
+        let exDoneVolume = 0, exDoneSets = 0;
         (ex.sets || []).forEach(s => {
           const vol = (Number(s.weight) || 0) * (Number(s.reps) || 0);
-          totalSets++;
-          totalVolume += vol;
           if (s.done) {
             doneSets++;
             doneVolume += vol;
@@ -678,7 +737,6 @@
             exDoneSets++;
           }
         });
-
         const loadUnits = exDoneVolume > 0 ? exDoneVolume : exDoneSets * 100;
         if (loadUnits > 0) {
           weightedMet += profile.met * loadUnits;
@@ -689,23 +747,20 @@
         }
       });
 
-      const completion = totalSets ? doneSets / totalSets : 0;
-      const volRatio = totalVolume > 0 ? Math.min(1.15, doneVolume / totalVolume) : completion;
-      const score = totalSets === 0
-        ? 0
-        : Math.max(0, Math.min(100, Math.round(completion * 68 + Math.min(1, volRatio) * 22 + (doneSets >= 6 ? 10 : doneSets * 1.5))));
+      const setsRatio = targetSets > 0 ? doneSets / targetSets : 0;
+      const volRatio = targetVolume > 0 ? doneVolume / targetVolume : setsRatio;
+      const effRaw = (Math.min(1.2, setsRatio) * 0.55 + Math.min(1.2, volRatio) * 0.45) * 100;
+      const efficiency = targetSets === 0 ? 0 : Math.min(100, Math.round(effRaw));
 
-      const efficiency = totalSets === 0
+      const score = targetSets === 0
         ? 0
-        : Math.max(0, Math.min(100, Math.round((completion * 0.75 + Math.min(1, volRatio) * 0.25) * 100)));
+        : Math.max(0, Math.min(100, Math.round(Math.min(1, setsRatio) * 55 + Math.min(1, volRatio) * 35 + (doneSets >= 6 ? 10 : doneSets * 1.5))));
 
       const bw = Math.max(30, Number(state.bodyWeightKg) || 55);
       const heightFactor = 1 + ((Number(state.heightCm) || 165) - 165) * 0.0015;
       const avgMet = metWeight ? weightedMet / metWeight : 4.0;
-      // Оценка длительности: ~1.8 мин на выполненный подход (работа + отдых)
       const estHours = (doneSets * 1.8) / 60;
-      const volumeBonusKcal = doneVolume * 0.008;
-      const kcal = Math.round((avgMet * bw * estHours * heightFactor) + volumeBonusKcal);
+      const kcal = Math.round((avgMet * bw * estHours * heightFactor) + doneVolume * 0.008);
 
       const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 50 ? 'B' : score > 0 ? 'C' : '—';
       document.getElementById('scoreGradeBadge').textContent = `Ранг ${grade}`;
@@ -713,19 +768,20 @@
       const scoreEl = document.getElementById('metricScore');
       scoreEl.textContent = `${score} / 100`;
       scoreEl.className = `metric-val ${score >= 70 ? 'good' : score >= 45 ? 'warn' : ''}`;
-      document.getElementById('metricScoreSub').textContent = totalSets
-        ? `Закрыто ${doneSets} из ${totalSets} подходов`
-        : 'Добавь упражнения в день';
+      document.getElementById('metricScoreSub').textContent = targetSets
+        ? `Факт: ${doneSets} / план ${targetSets} подх.`
+        : 'Заполни план тренировки';
 
       document.getElementById('metricEfficiency').textContent = `${efficiency}%`;
-      document.getElementById('metricEffSub').textContent = `Объём: ${Math.round(volRatio * 100)}% от плана`;
+      document.getElementById('metricEffSub').textContent = meta.started
+        ? `Тоннаж: ${Math.round(volRatio * 100)}% от плана`
+        : 'Сначала нажми «Начать тренировку»';
 
       document.getElementById('metricKcal').textContent = `${kcal} ккал`;
       document.getElementById('metricKcalSub').textContent = `~${(estHours * 60).toFixed(0)} мин · MET ${avgMet.toFixed(1)}`;
 
       const sortedMuscles = Object.entries(muscleLoad).sort((a, b) => b[1] - a[1]);
       const sumMuscle = sortedMuscles.reduce((acc, [, v]) => acc + v, 0);
-
       const breakdownEl = document.getElementById('muscleBreakdown');
       breakdownEl.innerHTML = '';
 
@@ -737,9 +793,8 @@
       }
 
       const [topName, topVal] = sortedMuscles[0];
-      const topPct = Math.round((topVal / sumMuscle) * 100);
       document.getElementById('metricTopMuscle').textContent = topName;
-      document.getElementById('metricTopSub').textContent = `${topPct}% суммарного вклада`;
+      document.getElementById('metricTopSub').textContent = `${Math.round((topVal / sumMuscle) * 100)}% суммарного вклада`;
 
       sortedMuscles.slice(0, 6).forEach(([muscle, val]) => {
         const pct = Math.round((val / sumMuscle) * 100);
@@ -791,6 +846,7 @@
     function renderExercises() {
       const container = document.getElementById('exercisesContainer');
       const exercises = getDayExercises();
+      const meta = getDayMeta();
       container.innerHTML = '';
 
       const list = state.focusMode
@@ -837,12 +893,22 @@
               <button data-act="del" class="btn-danger" title="Удалить">✕</button>
             </div>
           </div>
+
+          ${!meta.started ? `
+            <div class="plan-box">
+              <div class="plan-field"><label>Подходов</label><input type="number" min="1" max="20" data-plan="sets" value="${ex.planSets}" /></div>
+              <div class="plan-field"><label>Вес (кг)</label><input type="number" step="0.5" min="0" data-plan="weight" value="${ex.planWeight}" /></div>
+              <div class="plan-field"><label>~Повторов</label><input type="number" min="1" max="200" data-plan="reps" value="${ex.planReps}" /></div>
+              <button data-act="applyPlan">Применить</button>
+            </div>
+          ` : ''}
+
           <div class="sets-head">
             <span>#</span><span>Вес</span><span>Повторы</span><span>OK</span><span></span>
           </div>
           <div class="sets-list"></div>
           <div class="ex-foot">
-            <span>Выполнено: ${doneCount} из ${(ex.sets || []).length}</span>
+            <span>Выполнено: ${doneCount} из ${(ex.sets || []).length} (план: ${ex.planSets}×${ex.planWeight}×${ex.planReps})</span>
             <button data-act="addSet">+ Добавить подход</button>
           </div>
         `;
@@ -852,6 +918,21 @@
         card.querySelector('[data-act="edit"]').onclick = () => editExercise(idx);
         card.querySelector('[data-act="del"]').onclick = () => deleteExercise(idx);
         card.querySelector('[data-act="addSet"]').onclick = () => addSet(idx);
+
+        const applyBtn = card.querySelector('[data-act="applyPlan"]');
+        if (applyBtn) {
+          applyBtn.onclick = () => {
+            const pSets = Math.max(1, Math.min(20, Number(card.querySelector('[data-plan="sets"]').value) || 1));
+            const pWeight = Math.max(0, Number(card.querySelector('[data-plan="weight"]').value) || 0);
+            const pReps = Math.max(1, Number(card.querySelector('[data-plan="reps"]').value) || 1);
+            ex.planSets = pSets;
+            ex.planWeight = pWeight;
+            ex.planReps = pReps;
+            ex.sets = createSets(pSets, pWeight, pReps);
+            saveState();
+            renderAll();
+          };
+        }
 
         const setsList = card.querySelector('.sets-list');
         (ex.sets || []).forEach((s, sIdx) => {
@@ -929,11 +1010,30 @@
 
     function addSet(idx) {
       const ex = getDayExercises()[idx];
-      const last = ex.sets[ex.sets.length - 1] || { weight: 10, reps: 10 };
+      const last = ex.sets[ex.sets.length - 1] || { weight: ex.planWeight || 10, reps: ex.planReps || 10 };
       ex.sets.push({ weight: last.weight, reps: last.reps, done: false });
       saveState();
       renderAll();
     }
+
+    document.getElementById('startWorkoutBtn').onclick = () => {
+      const exercises = getDayExercises();
+      const { plannedSets, plannedVolume } = computePlanTotals(exercises);
+      const meta = getDayMeta();
+      meta.started = true;
+      meta.startedAt = new Date().toISOString();
+      meta.plannedSets = plannedSets;
+      meta.plannedVolume = plannedVolume;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('backToPlanBtn').onclick = () => {
+      const meta = getDayMeta();
+      meta.started = false;
+      saveState();
+      renderAll();
+    };
 
     document.getElementById('toggleAnalyticsBtn').onclick = () => {
       state.analyticsCollapsed = !state.analyticsCollapsed;
@@ -964,7 +1064,10 @@
         name: name.trim(),
         group: group.trim(),
         note: note.trim(),
-        sets: [{ weight: 10, reps: 12, done: false }]
+        planSets: 2,
+        planWeight: 10,
+        planReps: 12,
+        sets: createSets(2, 10, 12)
       });
       activeExerciseIndex = list.length - 1;
       saveState();
@@ -987,16 +1090,20 @@
     document.getElementById('addDayBtn').onclick = () => {
       state.totalDays += 1;
       state.days[state.totalDays] = [];
+      state.meta[state.totalDays] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
       state.currentDay = state.totalDays;
       saveState();
       renderAll();
     };
 
     document.getElementById('copyDayBtn').onclick = () => {
-      const source = structuredClone(getDayExercises());
-      source.forEach(ex => (ex.sets || []).forEach(s => { s.done = false; }));
+      const source = structuredClone(getDayExercises()).map(normalizeExercise);
+      source.forEach(ex => {
+        ex.sets = createSets(ex.planSets, ex.planWeight, ex.planReps);
+      });
       const nextDay = state.currentDay < state.totalDays ? state.currentDay + 1 : state.currentDay;
       state.days[nextDay] = source;
+      state.meta[nextDay] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
       state.currentDay = nextDay;
       saveState();
       renderAll();
@@ -1005,6 +1112,7 @@
     document.getElementById('clearDayBtn').onclick = () => {
       if (!confirm(`Очистить все упражнения в Дне ${state.currentDay}?`)) return;
       state.days[state.currentDay] = [];
+      state.meta[state.currentDay] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
       saveState();
       renderAll();
     };
@@ -1035,9 +1143,14 @@
         try {
           const parsed = JSON.parse(String(reader.result));
           if (!parsed || !parsed.days) throw new Error('Invalid format');
+          parsed.bodyWeightKg = Number(parsed.bodyWeightKg) || 55;
+          parsed.heightCm = Number(parsed.heightCm) || 165;
+          parsed.meta = parsed.meta || {};
+          Object.keys(parsed.days).forEach(k => {
+            parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
+            if (!parsed.meta[k]) parsed.meta[k] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+          });
           state = parsed;
-          state.bodyWeightKg = Number(state.bodyWeightKg) || 55;
-          state.heightCm = Number(state.heightCm) || 165;
           saveState();
           renderAll();
         } catch (_) {
@@ -1096,6 +1209,7 @@
     };
 
     function renderAll() {
+      renderSessionBanner();
       renderStats();
       renderAnalytics();
       renderCalendar();
