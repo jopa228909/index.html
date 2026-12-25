@@ -266,15 +266,19 @@
       text-transform: uppercase;
       margin-bottom: 4px;
     }
-    .plan-field input {
+    .plan-field input, .modal-field input, .modal-field select {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
-      padding: 6px 8px;
-      font-size: 13px;
-      font-weight: 700;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+    .plan-field input:focus, .modal-field input:focus, .modal-field select:focus {
+      border-color: var(--accent);
     }
     @media (max-width: 540px) {
       .plan-box { grid-template-columns: repeat(2, 1fr); }
@@ -353,6 +357,7 @@
       backdrop-filter: blur(8px);
       border-top: 1px solid var(--border);
       padding: 10px 14px;
+      z-index: 20;
     }
     .timer-inner {
       max-width: 680px;
@@ -366,6 +371,50 @@
     .timer-time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
     .status-msg { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    /* Модальное окно упражнения */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 12px; }
+    .modal-field { margin-bottom: 10px; }
+    .modal-field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
   </style>
 </head>
 <body>
@@ -484,6 +533,56 @@
 
     <div id="exercisesContainer"></div>
     <button id="addExerciseBtn" class="btn-accent add-ex-btn">+ Добавить упражнение</button>
+  </div>
+
+  <!-- Единое окно добавления / редактирования упражнения -->
+  <div class="modal-backdrop" id="exerciseModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-title" id="modalTitle">Новое упражнение</div>
+      <form id="exerciseForm">
+        <div class="modal-field">
+          <label for="modalName">Название</label>
+          <input type="text" id="modalName" required placeholder="Например: Молотки" />
+        </div>
+        <div class="modal-field">
+          <label for="modalGroup">Группа мышц</label>
+          <input type="text" id="modalGroup" list="groupSuggestions" placeholder="Бицепс, Квадрицепс, Грудь..." />
+          <datalist id="groupSuggestions">
+            <option value="Бицепс"></option>
+            <option value="Предплечья"></option>
+            <option value="Трицепс"></option>
+            <option value="Грудь"></option>
+            <option value="Квадрицепс"></option>
+            <option value="Икры"></option>
+            <option value="Спина/кор"></option>
+          </datalist>
+        </div>
+        <div class="modal-field">
+          <label for="modalNote">Заметка (хват, вес, формат)</label>
+          <input type="text" id="modalNote" placeholder="Например: 2 гантели, пауза внизу" />
+        </div>
+        <div id="modalPlanBlock">
+          <div class="modal-grid">
+            <div class="modal-field" style="margin:0;">
+              <label for="modalSets">Подходов</label>
+              <input type="number" id="modalSets" min="1" max="20" value="2" />
+            </div>
+            <div class="modal-field" style="margin:0;">
+              <label for="modalWeight">Вес (кг)</label>
+              <input type="number" id="modalWeight" min="0" step="0.5" value="10" />
+            </div>
+            <div class="modal-field" style="margin:0;">
+              <label for="modalReps">~Повторов</label>
+              <input type="number" id="modalReps" min="1" max="200" value="12" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="modalCancelBtn">Отмена</button>
+          <button type="submit" class="btn-accent" id="modalSaveBtn">Сохранить</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <div class="timer-bar">
@@ -628,6 +727,7 @@
 
     let state = loadState();
     let activeExerciseIndex = 0;
+    let editingExerciseIndex = null;
 
     function saveState() {
       writeStorage(JSON.stringify(state));
@@ -915,7 +1015,7 @@
 
         card.querySelector('[data-act="up"]').onclick = () => moveExercise(idx, -1);
         card.querySelector('[data-act="down"]').onclick = () => moveExercise(idx, 1);
-        card.querySelector('[data-act="edit"]').onclick = () => editExercise(idx);
+        card.querySelector('[data-act="edit"]').onclick = () => openExerciseModal(idx);
         card.querySelector('[data-act="del"]').onclick = () => deleteExercise(idx);
         card.querySelector('[data-act="addSet"]').onclick = () => addSet(idx);
 
@@ -982,22 +1082,92 @@
       renderExercises();
     }
 
-    function editExercise(idx) {
+    // Модалка добавления / редактирования
+    const modal = document.getElementById('exerciseModal');
+    const modalForm = document.getElementById('exerciseForm');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalName = document.getElementById('modalName');
+    const modalGroup = document.getElementById('modalGroup');
+    const modalNote = document.getElementById('modalNote');
+    const modalPlanBlock = document.getElementById('modalPlanBlock');
+    const modalSets = document.getElementById('modalSets');
+    const modalWeight = document.getElementById('modalWeight');
+    const modalReps = document.getElementById('modalReps');
+
+    function openExerciseModal(editIdx = null) {
+      editingExerciseIndex = editIdx;
       const list = getDayExercises();
-      const ex = list[idx];
-      const name = prompt('Название упражнения:', ex.name);
-      if (name === null) return;
-      const group = prompt('Группа мышц:', ex.group || '');
-      if (group === null) return;
-      const note = prompt('Заметка (вес, формат, хват):', ex.note || '');
-      if (note === null) return;
-      ex.name = name.trim() || ex.name;
-      ex.group = group.trim();
-      ex.note = note.trim();
-      saveState();
-      renderExercises();
-      renderAnalytics();
+      if (editIdx !== null && list[editIdx]) {
+        const ex = list[editIdx];
+        modalTitle.textContent = 'Редактировать упражнение';
+        modalName.value = ex.name || '';
+        modalGroup.value = ex.group || '';
+        modalNote.value = ex.note || '';
+        modalSets.value = ex.planSets || 2;
+        modalWeight.value = ex.planWeight ?? 10;
+        modalReps.value = ex.planReps || 12;
+        modalPlanBlock.style.display = 'none';
+      } else {
+        modalTitle.textContent = 'Новое упражнение';
+        modalName.value = '';
+        modalGroup.value = 'Бицепс';
+        modalNote.value = '';
+        modalSets.value = 2;
+        modalWeight.value = 10;
+        modalReps.value = 12;
+        modalPlanBlock.style.display = 'block';
+      }
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      setTimeout(() => modalName.focus(), 20);
     }
+
+    function closeExerciseModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      editingExerciseIndex = null;
+    }
+
+    document.getElementById('modalCancelBtn').onclick = closeExerciseModal;
+    modal.onclick = e => { if (e.target === modal) closeExerciseModal(); };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeExerciseModal();
+    });
+
+    modalForm.onsubmit = e => {
+      e.preventDefault();
+      const name = modalName.value.trim();
+      if (!name) return;
+      const group = modalGroup.value.trim() || 'Общее';
+      const note = modalNote.value.trim();
+      const list = getDayExercises();
+
+      if (editingExerciseIndex !== null && list[editingExerciseIndex]) {
+        const ex = list[editingExerciseIndex];
+        ex.name = name;
+        ex.group = group;
+        ex.note = note;
+      } else {
+        const pSets = Math.max(1, Math.min(20, Number(modalSets.value) || 2));
+        const pWeight = Math.max(0, Number(modalWeight.value) || 0);
+        const pReps = Math.max(1, Number(modalReps.value) || 12);
+        list.push({
+          id: 'ex-' + Date.now(),
+          name,
+          group,
+          note,
+          planSets: pSets,
+          planWeight: pWeight,
+          planReps: pReps,
+          sets: createSets(pSets, pWeight, pReps)
+        });
+        activeExerciseIndex = list.length - 1;
+      }
+
+      saveState();
+      closeExerciseModal();
+      renderAll();
+    };
 
     function deleteExercise(idx) {
       const list = getDayExercises();
@@ -1053,26 +1223,7 @@
       renderAnalytics();
     };
 
-    document.getElementById('addExerciseBtn').onclick = () => {
-      const name = prompt('Название нового упражнения:');
-      if (!name || !name.trim()) return;
-      const group = prompt('Группа мышц:', 'Общее') || 'Общее';
-      const note = prompt('Заметка (необязательно):', '') || '';
-      const list = getDayExercises();
-      list.push({
-        id: 'ex-' + Date.now(),
-        name: name.trim(),
-        group: group.trim(),
-        note: note.trim(),
-        planSets: 2,
-        planWeight: 10,
-        planReps: 12,
-        sets: createSets(2, 10, 12)
-      });
-      activeExerciseIndex = list.length - 1;
-      saveState();
-      renderAll();
-    };
+    document.getElementById('addExerciseBtn').onclick = () => openExerciseModal(null);
 
     document.getElementById('toggleViewBtn').onclick = () => {
       state.focusMode = !state.focusMode;
