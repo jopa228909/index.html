@@ -679,21 +679,21 @@
 
     const EXERCISE_CATALOG = [
       { name: 'Подтягивания', group: 'Спина/кор', group2: 'Бицепс', note: 'Средний хват, контроль негатива', planSets: 3, planWeight: 55, planReps: 8 },
-      { name: 'Подтягивания широким хватом', group: 'Спина/кор', group2: 'Грудь', note: 'Акцент на верх спины и раскрытие груди', planSets: 3, planWeight: 55, planReps: 6 },
+      { name: 'Подтягивания широким хватом', group: 'Спина/кор', group2: 'Предплечья', note: 'Акцент на верх спины и хват', planSets: 3, planWeight: 55, planReps: 6 },
       { name: 'Отжимания (грудь)', group: 'Грудь', group2: 'Трицепс', note: 'Пауза внизу, корпус ровно', planSets: 3, planWeight: 20, planReps: 20 },
-      { name: 'Отжимания широким хватом', group: 'Грудь', group2: 'Спина/кор', note: 'Растяжение грудных, локти ~45°', planSets: 3, planWeight: 20, planReps: 15 },
+      { name: 'Отжимания широким хватом', group: 'Грудь', group2: 'Трицепс', note: 'Растяжение грудных, локти ~45°', planSets: 3, planWeight: 20, planReps: 15 },
       { name: 'Тяга на бицепс', group: 'Бицепс', group2: 'Предплечья', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20 },
-      { name: 'Тяга штанги (бицепс)', group: 'Бицепс', group2: 'Спина/кор', note: 'Штанга стоя, без раскачки', planSets: 2, planWeight: 18, planReps: 10 },
+      { name: 'Тяга штанги (бицепс)', group: 'Бицепс', group2: 'Предплечья', note: 'Штанга стоя, без раскачки', planSets: 2, planWeight: 18, planReps: 10 },
       { name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', group2: 'Бицепс', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20 },
       { name: 'Молотки', group: 'Бицепс', group2: 'Предплечья', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18 },
-      { name: 'Тяга на трицепс (за головой)', group: 'Трицепс', group2: 'Грудь', note: 'Над головой', planSets: 2, planWeight: 7, planReps: 15 },
+      { name: 'Тяга на трицепс (за головой)', group: 'Трицепс', group2: 'Плечи', note: 'Над головой, локти не разводить', planSets: 2, planWeight: 7, planReps: 15 },
       { name: 'Выпады (квадрицепс)', group: 'Квадрицепс', group2: 'Ягодицы', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25 },
       { name: 'Приседания с гирей', group: 'Квадрицепс', group2: 'Ягодицы', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15 },
       { name: 'Подъём на носочки с гирей (икры)', group: 'Икры', group2: 'Квадрицепс', note: 'Пауза внизу', planSets: 2, planWeight: 16, planReps: 25 }
     ];
 
     const EXERCISE_PROFILES = [
-      { match: ['широким', 'подтягиван'], secondary: 'Грудь', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
+      { match: ['широким', 'подтягиван'], secondary: 'Предплечья', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
       { match: ['подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.65, 'Бицепс': 0.2, 'Предплечья': 0.15 }, met: 4.8 },
       { match: ['выпад', 'квадрицепс'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
       { match: ['присед', 'гир'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
@@ -707,6 +707,10 @@
     ];
 
     let matchAllSelectedMuscles = false;
+
+    function cloneData(obj) {
+      return typeof structuredClone === 'function' ? structuredClone(obj) : JSON.parse(JSON.stringify(obj));
+    }
 
     function getExerciseProfile(ex) {
       const hay = `${ex.name || ''} ${ex.group || ''} ${ex.group2 || ''}`.toLowerCase();
@@ -763,7 +767,7 @@
       const days = {};
       const meta = {};
       for (let i = 1; i <= 24; i++) {
-        days[i] = i === 1 ? structuredClone(DEFAULT_DAY_1) : [];
+        days[i] = i === 1 ? cloneData(DEFAULT_DAY_1) : [];
         meta[i] = defaultMeta();
       }
       return {
@@ -931,7 +935,10 @@
       `;
 
       wrap.querySelectorAll('[data-cat-idx]').forEach(btn => {
-        btn.onclick = () => addCatalogExerciseToDay(matches[Number(btn.dataset.catIdx)]);
+        btn.onclick = () => {
+          const i = Number(btn.dataset.catIdx);
+          if (matches[i]) addCatalogExerciseToDay(matches[i]);
+        };
       });
     }
 
@@ -967,6 +974,7 @@
           activeExerciseIndex = 0;
           saveState();
           renderMuscleFilter();
+          renderExercises();
         };
         container.appendChild(chip);
       });
@@ -984,6 +992,7 @@
       activeExerciseIndex = 0;
       saveState();
       renderMuscleFilter();
+      renderExercises();
     };
 
     function computePlanTotals(exercises) {
@@ -1592,7 +1601,7 @@
     };
 
     document.getElementById('copyDayBtn').onclick = () => {
-      const source = structuredClone(getDayExercises()).map(normalizeExercise);
+      const source = cloneData(getDayExercises()).map(normalizeExercise);
       source.forEach(ex => {
         ex.sets = createSets(ex.planSets, ex.planWeight, ex.planReps);
       });
@@ -1657,6 +1666,8 @@
           renderAll();
         } catch (_) {
           alert('Не удалось прочитать JSON-файл.');
+        } finally {
+          fileInput.value = '';
         }
       };
       reader.readAsText(file);
