@@ -48,11 +48,7 @@
       margin-bottom: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
 
     .logo {
       width: 40px;
@@ -69,7 +65,6 @@
 
     .title { font-size: 18px; font-weight: 700; line-height: 1.1; }
     .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     button, .btn {
@@ -84,24 +79,9 @@
     }
     button:hover { border-color: #3d4f73; }
 
-    .btn-accent {
-      background: var(--accent);
-      color: #052e16;
-      border: none;
-      font-weight: 700;
-    }
-
-    .btn-warn {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
+    .btn-accent { background: var(--accent); color: #052e16; border: none; font-weight: 700; }
+    .btn-warn { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(245, 158, 11, 0.4); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 
     .session-banner {
       display: flex;
@@ -133,18 +113,8 @@
       border-radius: 12px;
       padding: 8px 12px;
     }
-    .session-timer-label {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .session-timer-val {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: var(--accent);
-    }
+    .session-timer-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .session-timer-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
     .session-banner.done .session-timer-val { color: var(--cyan); }
 
     .stats {
@@ -236,13 +206,7 @@
       margin-bottom: 12px;
     }
 
-    .panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
     .badge {
       display: inline-block;
@@ -253,13 +217,33 @@
       background: var(--purple-soft);
       color: #ddd6fe;
     }
-    .badge.live {
+    .badge.secondary {
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+    }
+    .badge.live { background: var(--accent-soft); color: #86efac; }
+    .badge.done { background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .chip.active {
       background: var(--accent-soft);
       color: #86efac;
-    }
-    .badge.done {
-      background: rgba(56, 189, 248, 0.18);
-      color: #bae6fd;
+      border-color: rgba(34, 197, 94, 0.55);
     }
 
     .calendar-grid {
@@ -287,12 +271,7 @@
     .dot.partial { background: var(--warn); }
     .dot.done { background: var(--accent); }
 
-    .day-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
+    .day-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
     .ex-card {
       background: var(--card);
@@ -302,7 +281,7 @@
       margin-bottom: 12px;
     }
     .ex-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .ex-title { font-size: 17px; font-weight: 700; }
+    .ex-title { font-size: 17px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ex-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .ex-controls { display: flex; gap: 6px; }
 
@@ -317,7 +296,7 @@
       padding: 10px;
       margin-top: 10px;
     }
-    .plan-field label {
+    .plan-field label, .modal-field label {
       display: block;
       font-size: 10px;
       color: var(--muted);
@@ -335,9 +314,7 @@
       font-weight: 600;
       outline: none;
     }
-    .plan-field input:focus, .modal-field input:focus, .modal-field select:focus {
-      border-color: var(--accent);
-    }
+    .plan-field input:focus, .modal-field input:focus, .modal-field select:focus { border-color: var(--accent); }
     @media (max-width: 540px) {
       .plan-box { grid-template-columns: repeat(2, 1fr); }
       .plan-box button { grid-column: 1 / -1; }
@@ -400,13 +377,7 @@
       color: var(--muted);
     }
 
-    .add-ex-btn {
-      width: 100%;
-      padding: 14px;
-      font-size: 15px;
-      border-radius: 14px;
-      margin-top: 4px;
-    }
+    .add-ex-btn { width: 100%; padding: 14px; font-size: 15px; border-radius: 14px; margin-top: 4px; }
 
     .timer-bar {
       position: fixed;
@@ -427,10 +398,8 @@
       flex-wrap: wrap;
     }
     .timer-time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-
     .status-msg { font-size: 12px; color: var(--muted); margin-top: 8px; }
 
-    /* Модальное окно упражнения */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -454,25 +423,9 @@
     }
     .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 12px; }
     .modal-field { margin-bottom: 10px; }
-    .modal-field label {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      margin-bottom: 5px;
-    }
-    .modal-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 12px;
-    }
+    .modal-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -604,6 +557,19 @@
       </div>
     </div>
 
+    <!-- Фильтр упражнений по 1-2 мышцам -->
+    <div class="panel" id="filterPanel">
+      <div class="panel-head">
+        <div>
+          <strong>Фильтр по мышцам</strong>
+          <span class="badge" id="filterCountBadge">Все</span>
+          <div class="subtitle">Выбери до 2 групп мышц — покажем упражнения с любой из них</div>
+        </div>
+        <button id="clearFilterBtn" style="display:none;">Сбросить</button>
+      </div>
+      <div class="filter-chips" id="muscleFilterChips"></div>
+    </div>
+
     <div id="exercisesContainer"></div>
     <button id="addExerciseBtn" class="btn-accent add-ex-btn">+ Добавить упражнение</button>
   </div>
@@ -615,21 +581,29 @@
       <form id="exerciseForm">
         <div class="modal-field">
           <label for="modalName">Название</label>
-          <input type="text" id="modalName" required placeholder="Например: Молотки" />
+          <input type="text" id="modalName" required placeholder="Например: Подтягивания широким хватом" />
         </div>
-        <div class="modal-field">
-          <label for="modalGroup">Группа мышц</label>
-          <input type="text" id="modalGroup" list="groupSuggestions" placeholder="Бицепс, Квадрицепс, Грудь..." />
-          <datalist id="groupSuggestions">
-            <option value="Бицепс"></option>
-            <option value="Предплечья"></option>
-            <option value="Трицепс"></option>
-            <option value="Грудь"></option>
-            <option value="Квадрицепс"></option>
-            <option value="Икры"></option>
-            <option value="Спина/кор"></option>
-          </datalist>
+        <div class="modal-row-2">
+          <div class="modal-field">
+            <label for="modalGroup">Основная мышца</label>
+            <input type="text" id="modalGroup" list="groupSuggestions" placeholder="Бицепс, Грудь..." />
+          </div>
+          <div class="modal-field">
+            <label for="modalGroup2">2-я мышца</label>
+            <input type="text" id="modalGroup2" list="groupSuggestions" placeholder="Предплечья, Ягодицы..." />
+          </div>
         </div>
+        <datalist id="groupSuggestions">
+          <option value="Бицепс"></option>
+          <option value="Предплечья"></option>
+          <option value="Трицепс"></option>
+          <option value="Грудь"></option>
+          <option value="Квадрицепс"></option>
+          <option value="Ягодицы"></option>
+          <option value="Икры"></option>
+          <option value="Спина/кор"></option>
+          <option value="Плечи"></option>
+        </datalist>
         <div class="modal-field">
           <label for="modalNote">Заметка (хват, вес, формат)</label>
           <input type="text" id="modalNote" placeholder="Например: 2 гантели, пауза внизу" />
@@ -679,25 +653,43 @@
     const STORAGE_KEY = 'irontrack_v2_state';
     const memoryFallback = { raw: null };
 
+    const MUSCLE_OPTIONS = [
+      'Спина/кор', 'Грудь', 'Квадрицепс', 'Ягодицы',
+      'Икры', 'Бицепс', 'Трицепс', 'Предплечья', 'Плечи'
+    ];
+
     const EXERCISE_PROFILES = [
-      { match: ['выпад', 'квадрицепс'], muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
-      { match: ['присед', 'гир'], muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
-      { match: ['носоч', 'икр'], muscles: { 'Икры': 0.85, 'Стопа/голень': 0.15 }, met: 3.6 },
-      { match: ['отжим', 'груд'], muscles: { 'Грудь': 0.6, 'Трицепс': 0.25, 'Плечи': 0.15 }, met: 4.5 },
-      { match: ['трицепс', 'головой'], muscles: { 'Трицепс': 0.85, 'Плечи': 0.15 }, met: 3.8 },
-      { match: ['обратным хват', 'предплеч'], muscles: { 'Бицепс': 0.45, 'Предплечья': 0.45, 'Плечи': 0.1 }, met: 3.8 },
-      { match: ['молот'], muscles: { 'Бицепс': 0.6, 'Предплечья': 0.3, 'Плечи': 0.1 }, met: 3.8 },
-      { match: ['штанга', 'бицепс'], muscles: { 'Бицепс': 0.78, 'Предплечья': 0.22 }, met: 4.0 },
-      { match: ['тяга на бицепс', 'бицепс'], muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 }
+      { match: ['широким', 'подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
+      { match: ['подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.65, 'Бицепс': 0.2, 'Предплечья': 0.15 }, met: 4.8 },
+      { match: ['выпад', 'квадрицепс'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
+      { match: ['присед', 'гир'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
+      { match: ['носоч', 'икр'], secondary: 'Квадрицепс', muscles: { 'Икры': 0.85, 'Квадрицепс': 0.15 }, met: 3.6 },
+      { match: ['отжим', 'груд'], secondary: 'Трицепс', muscles: { 'Грудь': 0.6, 'Трицепс': 0.25, 'Плечи': 0.15 }, met: 4.5 },
+      { match: ['трицепс', 'головой'], secondary: 'Плечи', muscles: { 'Трицепс': 0.85, 'Плечи': 0.15 }, met: 3.8 },
+      { match: ['обратным хват', 'предплеч'], secondary: 'Бицепс', muscles: { 'Предплечья': 0.45, 'Бицепс': 0.45, 'Плечи': 0.1 }, met: 3.8 },
+      { match: ['молот'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.6, 'Предплечья': 0.3, 'Плечи': 0.1 }, met: 3.8 },
+      { match: ['штанга', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.78, 'Предплечья': 0.22 }, met: 4.0 },
+      { match: ['тяга на бицепс', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 }
     ];
 
     function getExerciseProfile(ex) {
-      const hay = `${ex.name || ''} ${ex.group || ''}`.toLowerCase();
+      const hay = `${ex.name || ''} ${ex.group || ''} ${ex.group2 || ''}`.toLowerCase();
       for (const p of EXERCISE_PROFILES) {
         if (p.match.some(token => hay.includes(token))) return p;
       }
-      const g = (ex.group || 'Общее').trim();
-      return { muscles: { [g]: 1 }, met: 4.0 };
+      const g1 = (ex.group || 'Общее').trim();
+      const g2 = (ex.group2 || '').trim();
+      if (g2 && g2 !== g1) {
+        return { secondary: g2, muscles: { [g1]: 0.7, [g2]: 0.3 }, met: 4.0 };
+      }
+      return { secondary: '', muscles: { [g1]: 1 }, met: 4.0 };
+    }
+
+    function inferSecondaryGroup(ex) {
+      const p = getExerciseProfile(ex);
+      if (p.secondary && p.secondary !== ex.group) return p.secondary;
+      const keys = Object.keys(p.muscles).filter(k => k !== ex.group);
+      return keys[0] || '';
     }
 
     function createSets(count, weight, reps) {
@@ -720,15 +712,15 @@
     }
 
     const DEFAULT_DAY_1 = [
-      { id: 'ex-1', name: 'Тяга на бицепс', group: 'Бицепс', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
-      { id: 'ex-2', name: 'Отжимания (грудь)', group: 'Грудь', note: 'Условная нагрузка (~20 кг)', planSets: 2, planWeight: 20, planReps: 22, sets: createSets(2, 20, 22) },
-      { id: 'ex-3', name: 'Выпады (квадрицепс)', group: 'Квадрицепс', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25, sets: createSets(2, 15, 25) },
-      { id: 'ex-4', name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
-      { id: 'ex-5', name: 'Тяга штанги (бицепс)', group: 'Бицепс', note: 'Штанга / стоя', planSets: 2, planWeight: 18, planReps: 10, sets: createSets(2, 18, 10) },
-      { id: 'ex-6', name: 'Тяга на трицепс (за головой)', group: 'Трицепс', note: 'Над головой', planSets: 2, planWeight: 7, planReps: 15, sets: createSets(2, 7, 15) },
-      { id: 'ex-7', name: 'Приседания с гирей', group: 'Квадрицепс', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15, sets: createSets(2, 16, 15) },
-      { id: 'ex-8', name: 'Подъём на носочки с гирей (икры)', group: 'Икры', note: 'Пауза внизу', planSets: 2, planWeight: 16, planReps: 25, sets: createSets(2, 16, 25) },
-      { id: 'ex-9', name: 'Молотки', group: 'Бицепс', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18, sets: createSets(2, 7, 18) }
+      { id: 'ex-1', name: 'Тяга на бицепс', group: 'Бицепс', group2: 'Предплечья', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
+      { id: 'ex-2', name: 'Отжимания (грудь)', group: 'Грудь', group2: 'Трицепс', note: 'Условная нагрузка (~20 кг)', planSets: 2, planWeight: 20, planReps: 22, sets: createSets(2, 20, 22) },
+      { id: 'ex-3', name: 'Выпады (квадрицепс)', group: 'Квадрицепс', group2: 'Ягодицы', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25, sets: createSets(2, 15, 25) },
+      { id: 'ex-4', name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', group2: 'Бицепс', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
+      { id: 'ex-5', name: 'Тяга штанги (бицепс)', group: 'Бицепс', group2: 'Предплечья', note: 'Штанга / стоя', planSets: 2, planWeight: 18, planReps: 10, sets: createSets(2, 18, 10) },
+      { id: 'ex-6', name: 'Тяга на трицепс (за головой)', group: 'Трицепс', group2: 'Плечи', note: 'Над головой', planSets: 2, planWeight: 7, planReps: 15, sets: createSets(2, 7, 15) },
+      { id: 'ex-7', name: 'Приседания с гирей', group: 'Квадрицепс', group2: 'Ягодицы', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15, sets: createSets(2, 16, 15) },
+      { id: 'ex-8', name: 'Подъём на носочки с гирей (икры)', group: 'Икры', group2: 'Квадрицепс', note: 'Пауза внизу', planSets: 2, planWeight: 16, planReps: 25, sets: createSets(2, 16, 25) },
+      { id: 'ex-9', name: 'Молотки', group: 'Бицепс', group2: 'Предплечья', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18, sets: createSets(2, 7, 18) }
     ];
 
     function makeDefaultState() {
@@ -746,6 +738,7 @@
         analyticsCollapsed: false,
         bodyWeightKg: 55,
         heightCm: 165,
+        selectedMuscles: [],
         days,
         meta
       };
@@ -783,13 +776,20 @@
     function normalizeExercise(ex) {
       const sets = Array.isArray(ex.sets) ? ex.sets : [];
       const first = sets[0] || { weight: 10, reps: 10 };
-      return {
+      const group = (ex.group || 'Общее').trim();
+      const normalized = {
         ...ex,
+        group,
+        group2: (ex.group2 || '').trim(),
         planSets: Math.max(1, Number(ex.planSets) || sets.length || 1),
         planWeight: Number.isFinite(Number(ex.planWeight)) ? Number(ex.planWeight) : (Number(first.weight) || 0),
         planReps: Math.max(1, Number(ex.planReps) || Number(first.reps) || 10),
         sets
       };
+      if (!normalized.group2) {
+        normalized.group2 = inferSecondaryGroup(normalized);
+      }
+      return normalized;
     }
 
     function normalizeMeta(m) {
@@ -804,6 +804,7 @@
         if (!parsed || !parsed.days) return makeDefaultState();
         parsed.bodyWeightKg = Number(parsed.bodyWeightKg) || 55;
         parsed.heightCm = Number(parsed.heightCm) || 165;
+        parsed.selectedMuscles = Array.isArray(parsed.selectedMuscles) ? parsed.selectedMuscles.slice(0, 2) : [];
         parsed.meta = parsed.meta || {};
         Object.keys(parsed.days).forEach(k => {
           parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
@@ -832,6 +833,63 @@
       if (!state.meta[day]) state.meta[day] = defaultMeta();
       return state.meta[day];
     }
+
+    function matchesMuscleFilter(ex) {
+      const sel = state.selectedMuscles || [];
+      if (!sel.length) return true;
+      const g1 = (ex.group || '').toLowerCase();
+      const g2 = (ex.group2 || '').toLowerCase();
+      return sel.some(m => {
+        const ml = m.toLowerCase();
+        return g1 === ml || g2 === ml;
+      });
+    }
+
+    function renderMuscleFilter() {
+      const container = document.getElementById('muscleFilterChips');
+      const badge = document.getElementById('filterCountBadge');
+      const clearBtn = document.getElementById('clearFilterBtn');
+      const sel = state.selectedMuscles || [];
+
+      const allGroups = new Set(MUSCLE_OPTIONS);
+      getDayExercises().forEach(ex => {
+        if (ex.group) allGroups.add(ex.group);
+        if (ex.group2) allGroups.add(ex.group2);
+      });
+
+      badge.textContent = sel.length ? sel.join(' + ') : 'Все';
+      clearBtn.style.display = sel.length ? 'inline-block' : 'none';
+      container.innerHTML = '';
+
+      Array.from(allGroups).forEach(muscle => {
+        const chip = document.createElement('button');
+        const active = sel.includes(muscle);
+        chip.className = `chip ${active ? 'active' : ''}`;
+        chip.textContent = muscle;
+        chip.onclick = () => {
+          if (active) {
+            state.selectedMuscles = sel.filter(x => x !== muscle);
+          } else if (sel.length < 2) {
+            state.selectedMuscles = [...sel, muscle];
+          } else {
+            state.selectedMuscles = [sel[1], muscle];
+          }
+          activeExerciseIndex = 0;
+          saveState();
+          renderMuscleFilter();
+          renderExercises();
+        };
+        container.appendChild(chip);
+      });
+    }
+
+    document.getElementById('clearFilterBtn').onclick = () => {
+      state.selectedMuscles = [];
+      activeExerciseIndex = 0;
+      saveState();
+      renderMuscleFilter();
+      renderExercises();
+    };
 
     function computePlanTotals(exercises) {
       let plannedSets = 0;
@@ -984,8 +1042,7 @@
     function findPreviousActiveDay(currentDay) {
       for (let d = currentDay - 1; d >= 1; d--) {
         const list = getDayExercises(d);
-        const hasDone = list.some(ex => (ex.sets || []).some(s => s.done));
-        if (hasDone) return d;
+        if (list.some(ex => (ex.sets || []).some(s => s.done))) return d;
       }
       return null;
     }
@@ -1027,7 +1084,6 @@
         ? `~${mins} мин · MET ${m.avgMet.toFixed(1)}`
         : 'По MET и тоннажу';
 
-      // Дельта с предыдущим днём
       const prevDay = findPreviousActiveDay(state.currentDay);
       const deltaTitle = document.getElementById('deltaTitle');
       const deltaChips = document.getElementById('deltaChips');
@@ -1112,34 +1168,44 @@
 
     function renderExercises() {
       const container = document.getElementById('exercisesContainer');
-      const exercises = getDayExercises();
+      const allExercises = getDayExercises();
+      const filtered = allExercises
+        .map((ex, idx) => ({ ex, idx }))
+        .filter(({ ex }) => matchesMuscleFilter(ex));
       const meta = getDayMeta();
       container.innerHTML = '';
 
-      const list = state.focusMode
-        ? exercises.map((ex, idx) => ({ ex, idx })).filter(x => x.idx === activeExerciseIndex)
-        : exercises.map((ex, idx) => ({ ex, idx }));
-
-      if (state.focusMode && exercises.length > 0) {
-        const tabs = document.createElement('div');
-        tabs.className = 'day-toolbar';
-        tabs.style.marginBottom = '10px';
-        exercises.forEach((ex, idx) => {
-          const b = document.createElement('button');
-          b.textContent = `${idx + 1}. ${ex.name}`;
-          if (idx === activeExerciseIndex) b.className = 'btn-accent';
-          b.onclick = () => { activeExerciseIndex = idx; renderExercises(); };
-          tabs.appendChild(b);
-        });
-        container.appendChild(tabs);
-      }
-
-      if (!exercises.length) {
+      if (!allExercises.length) {
         const empty = document.createElement('div');
         empty.className = 'panel';
         empty.innerHTML = '<strong>День пуст</strong><div class="subtitle">Нажмите «+ Добавить упражнение» или «Копировать день».</div>';
         container.appendChild(empty);
         return;
+      }
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'panel';
+        empty.innerHTML = '<strong>Нет упражнений под выбранные мышцы</strong><div class="subtitle">Сбрось фильтр выше или добавь новое упражнение.</div>';
+        container.appendChild(empty);
+        return;
+      }
+
+      if (activeExerciseIndex >= filtered.length) activeExerciseIndex = 0;
+      const list = state.focusMode ? [filtered[activeExerciseIndex]] : filtered;
+
+      if (state.focusMode && filtered.length > 0) {
+        const tabs = document.createElement('div');
+        tabs.className = 'day-toolbar';
+        tabs.style.marginBottom = '10px';
+        filtered.forEach(({ ex }, fIdx) => {
+          const b = document.createElement('button');
+          b.textContent = `${fIdx + 1}. ${ex.name}`;
+          if (fIdx === activeExerciseIndex) b.className = 'btn-accent';
+          b.onclick = () => { activeExerciseIndex = fIdx; renderExercises(); };
+          tabs.appendChild(b);
+        });
+        container.appendChild(tabs);
       }
 
       const showPlanEditor = !meta.started && !meta.finished;
@@ -1148,11 +1214,18 @@
         const card = document.createElement('div');
         card.className = 'ex-card';
         const doneCount = (ex.sets || []).filter(s => s.done).length;
+        const g2Badge = ex.group2 && ex.group2 !== ex.group
+          ? `<span class="badge secondary">${escapeHtml(ex.group2)}</span>`
+          : '';
 
         card.innerHTML = `
           <div class="ex-top">
             <div>
-              <div class="ex-title">${escapeHtml(ex.name)} <span class="badge">${escapeHtml(ex.group || 'Общее')}</span></div>
+              <div class="ex-title">
+                <span>${escapeHtml(ex.name)}</span>
+                <span class="badge">${escapeHtml(ex.group || 'Общее')}</span>
+                ${g2Badge}
+              </div>
               ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ''}
             </div>
             <div class="ex-controls">
@@ -1246,7 +1319,6 @@
       const target = idx + delta;
       if (target < 0 || target >= list.length) return;
       [list[idx], list[target]] = [list[target], list[idx]];
-      activeExerciseIndex = target;
       saveState();
       renderExercises();
     }
@@ -1256,6 +1328,7 @@
     const modalTitle = document.getElementById('modalTitle');
     const modalName = document.getElementById('modalName');
     const modalGroup = document.getElementById('modalGroup');
+    const modalGroup2 = document.getElementById('modalGroup2');
     const modalNote = document.getElementById('modalNote');
     const modalPlanBlock = document.getElementById('modalPlanBlock');
     const modalSets = document.getElementById('modalSets');
@@ -1270,6 +1343,7 @@
         modalTitle.textContent = 'Редактировать упражнение';
         modalName.value = ex.name || '';
         modalGroup.value = ex.group || '';
+        modalGroup2.value = ex.group2 || '';
         modalNote.value = ex.note || '';
         modalSets.value = ex.planSets || 2;
         modalWeight.value = ex.planWeight ?? 10;
@@ -1278,7 +1352,8 @@
       } else {
         modalTitle.textContent = 'Новое упражнение';
         modalName.value = '';
-        modalGroup.value = 'Бицепс';
+        modalGroup.value = state.selectedMuscles[0] || 'Бицепс';
+        modalGroup2.value = state.selectedMuscles[1] || 'Предплечья';
         modalNote.value = '';
         modalSets.value = 2;
         modalWeight.value = 10;
@@ -1307,6 +1382,8 @@
       const name = modalName.value.trim();
       if (!name) return;
       const group = modalGroup.value.trim() || 'Общее';
+      const group2Raw = modalGroup2.value.trim();
+      const group2 = group2Raw && group2Raw !== group ? group2Raw : '';
       const note = modalNote.value.trim();
       const list = getDayExercises();
 
@@ -1314,22 +1391,23 @@
         const ex = list[editingExerciseIndex];
         ex.name = name;
         ex.group = group;
+        ex.group2 = group2;
         ex.note = note;
       } else {
         const pSets = Math.max(1, Math.min(20, Number(modalSets.value) || 2));
         const pWeight = Math.max(0, Number(modalWeight.value) || 0);
         const pReps = Math.max(1, Number(modalReps.value) || 12);
-        list.push({
+        list.push(normalizeExercise({
           id: 'ex-' + Date.now(),
           name,
           group,
+          group2,
           note,
           planSets: pSets,
           planWeight: pWeight,
           planReps: pReps,
           sets: createSets(pSets, pWeight, pReps)
-        });
-        activeExerciseIndex = list.length - 1;
+        }));
       }
 
       saveState();
@@ -1341,7 +1419,6 @@
       const list = getDayExercises();
       if (!confirm(`Удалить «${list[idx].name}»?`)) return;
       list.splice(idx, 1);
-      activeExerciseIndex = Math.max(0, Math.min(activeExerciseIndex, list.length - 1));
       saveState();
       renderAll();
     }
@@ -1484,6 +1561,7 @@
           if (!parsed || !parsed.days) throw new Error('Invalid format');
           parsed.bodyWeightKg = Number(parsed.bodyWeightKg) || 55;
           parsed.heightCm = Number(parsed.heightCm) || 165;
+          parsed.selectedMuscles = Array.isArray(parsed.selectedMuscles) ? parsed.selectedMuscles.slice(0, 2) : [];
           parsed.meta = parsed.meta || {};
           Object.keys(parsed.days).forEach(k => {
             parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
@@ -1547,7 +1625,6 @@
       updateTimerDisplay();
     };
 
-    // Тик таймера сессии раз в секунду
     setInterval(() => {
       const meta = getDayMeta();
       if (meta.started) {
@@ -1561,6 +1638,7 @@
       renderStats();
       renderAnalytics();
       renderCalendar();
+      renderMuscleFilter();
       renderExercises();
       saveState();
     }
