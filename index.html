@@ -91,6 +91,12 @@
       font-weight: 700;
     }
 
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
     .btn-danger {
       background: rgba(239, 68, 68, 0.14);
       color: #fca5a5;
@@ -101,7 +107,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       background: var(--card);
       border: 1px solid var(--border);
@@ -113,6 +119,33 @@
       border-color: rgba(34, 197, 94, 0.55);
       background: linear-gradient(180deg, rgba(34, 197, 94, 0.09), var(--card));
     }
+    .session-banner.done {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), var(--card));
+    }
+
+    .session-timer-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .session-timer-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .session-timer-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+    .session-banner.done .session-timer-val { color: var(--cyan); }
 
     .stats {
       display: grid;
@@ -138,6 +171,27 @@
     .metric-val.good { color: var(--accent); }
     .metric-val.warn { color: var(--warn); }
     .metric-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .delta-box {
+      margin-top: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .delta-head { font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    .delta-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .delta-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .delta-chip.pos { color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .delta-chip.neg { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 
     .muscle-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
     .muscle-row { display: grid; grid-template-columns: 112px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
@@ -202,6 +256,10 @@
     .badge.live {
       background: var(--accent-soft);
       color: #86efac;
+    }
+    .badge.done {
+      background: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
     }
 
     .calendar-grid {
@@ -436,11 +494,19 @@
     <div class="session-banner" id="sessionBanner">
       <div>
         <strong id="sessionTitle">Режим плана (до тренировки)</strong>
-        <span class="badge" id="sessionBadge">План</span>
+        <span class="badge" id="sessionBadge">ПЛАН</span>
         <div class="subtitle" id="sessionSub">Выставь подходы, вес и примерные повторы, затем нажми «Начать тренировку».</div>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="session-timer-box" id="sessionTimerBox" style="display:none;">
+          <div>
+            <div class="session-timer-label" id="sessionTimerLabel">Время сессии</div>
+            <div class="session-timer-val" id="sessionTimerDisplay">00:00</div>
+          </div>
+        </div>
         <button id="startWorkoutBtn" class="btn-accent">Начать тренировку</button>
+        <button id="finishWorkoutBtn" class="btn-warn" style="display:none;">Завершить тренировку</button>
         <button id="backToPlanBtn" style="display:none;">В план</button>
       </div>
     </div>
@@ -492,6 +558,13 @@
             <div class="stat-label">Топ мышца</div>
             <div class="metric-val" id="metricTopMuscle">—</div>
             <div class="metric-sub" id="metricTopSub">Нет данных</div>
+          </div>
+        </div>
+
+        <div class="delta-box">
+          <div class="delta-head" id="deltaTitle">Сравнение с прошлым днём</div>
+          <div class="delta-chips" id="deltaChips">
+            <span class="delta-chip">Нет данных для сравнения</span>
           </div>
         </div>
 
@@ -585,6 +658,7 @@
     </div>
   </div>
 
+  <!-- Таймер отдыха между подходами -->
   <div class="timer-bar">
     <div class="timer-inner">
       <div>
@@ -633,6 +707,18 @@
       return Array.from({ length: n }, () => ({ weight: w, reps: r, done: false }));
     }
 
+    function defaultMeta() {
+      return {
+        started: false,
+        finished: false,
+        startedAt: null,
+        finishedAt: null,
+        durationSec: 0,
+        plannedVolume: 0,
+        plannedSets: 0
+      };
+    }
+
     const DEFAULT_DAY_1 = [
       { id: 'ex-1', name: 'Тяга на бицепс', group: 'Бицепс', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20, sets: createSets(2, 7, 20) },
       { id: 'ex-2', name: 'Отжимания (грудь)', group: 'Грудь', note: 'Условная нагрузка (~20 кг)', planSets: 2, planWeight: 20, planReps: 22, sets: createSets(2, 20, 22) },
@@ -650,7 +736,7 @@
       const meta = {};
       for (let i = 1; i <= 24; i++) {
         days[i] = i === 1 ? structuredClone(DEFAULT_DAY_1) : [];
-        meta[i] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+        meta[i] = defaultMeta();
       }
       return {
         currentDay: 1,
@@ -706,6 +792,10 @@
       };
     }
 
+    function normalizeMeta(m) {
+      return { ...defaultMeta(), ...(m || {}) };
+    }
+
     function loadState() {
       const raw = readStorage();
       if (!raw) return makeDefaultState();
@@ -717,7 +807,7 @@
         parsed.meta = parsed.meta || {};
         Object.keys(parsed.days).forEach(k => {
           parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
-          if (!parsed.meta[k]) parsed.meta[k] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+          parsed.meta[k] = normalizeMeta(parsed.meta[k]);
         });
         return parsed;
       } catch (_) {
@@ -739,7 +829,7 @@
     }
 
     function getDayMeta(day = state.currentDay) {
-      if (!state.meta[day]) state.meta[day] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+      if (!state.meta[day]) state.meta[day] = defaultMeta();
       return state.meta[day];
     }
 
@@ -756,72 +846,31 @@
       return { plannedSets, plannedVolume };
     }
 
-    function renderSessionBanner() {
-      const meta = getDayMeta();
-      const exercises = getDayExercises();
-      const { plannedSets, plannedVolume } = computePlanTotals(exercises);
-      const banner = document.getElementById('sessionBanner');
-      const title = document.getElementById('sessionTitle');
-      const badge = document.getElementById('sessionBadge');
-      const sub = document.getElementById('sessionSub');
-      const startBtn = document.getElementById('startWorkoutBtn');
-      const backBtn = document.getElementById('backToPlanBtn');
+    function formatDuration(sec) {
+      const total = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
 
-      if (meta.started) {
-        banner.classList.add('active');
-        title.textContent = `Тренировка идёт (День ${state.currentDay})`;
-        badge.textContent = 'LIVE';
-        badge.className = 'badge live';
-        const baseVol = meta.plannedVolume || plannedVolume;
-        sub.textContent = `План зафиксирован: ${meta.plannedSets || plannedSets} подх. · ${baseVol.toLocaleString('ru-RU')} кг`;
-        startBtn.textContent = 'Обновить план старта';
-        backBtn.style.display = 'inline-block';
-      } else {
-        banner.classList.remove('active');
-        title.textContent = `Режим плана (День ${state.currentDay})`;
-        badge.textContent = 'ПЛАН';
-        badge.className = 'badge';
-        sub.textContent = `Запланировано: ${plannedSets} подх. · ${plannedVolume.toLocaleString('ru-RU')} кг. Нажми «Начать тренировку».`;
-        startBtn.textContent = 'Начать тренировку';
-        backBtn.style.display = 'none';
+    function getSessionElapsedSec(meta = getDayMeta()) {
+      if (meta.started && meta.startedAt) {
+        const startMs = Date.parse(meta.startedAt);
+        if (!Number.isNaN(startMs)) return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
       }
+      return Math.max(0, Number(meta.durationSec) || 0);
     }
 
-    function renderStats() {
-      const exercises = getDayExercises();
-      let totalSets = 0, doneSets = 0, volume = 0;
-      exercises.forEach(ex => {
-        (ex.sets || []).forEach(s => {
-          totalSets++;
-          if (s.done) {
-            doneSets++;
-            volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
-          }
-        });
-      });
-      const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
-      document.getElementById('statSets').textContent = `${doneSets} / ${totalSets}`;
-      document.getElementById('statVolume').textContent = `${volume.toLocaleString('ru-RU')} кг`;
-      document.getElementById('statPct').textContent = `${pct}%`;
-      document.getElementById('statBar').style.width = `${pct}%`;
-    }
-
-    function renderAnalytics() {
-      const body = document.getElementById('analyticsBody');
-      const btn = document.getElementById('toggleAnalyticsBtn');
-      body.style.display = state.analyticsCollapsed ? 'none' : 'block';
-      btn.textContent = state.analyticsCollapsed ? 'Развернуть' : 'Свернуть';
-
-      document.getElementById('weightInput').value = state.bodyWeightKg || 55;
-      document.getElementById('heightInput').value = state.heightCm || 165;
-
-      const exercises = getDayExercises();
-      const meta = getDayMeta();
+    function computeDayMetrics(day) {
+      const exercises = getDayExercises(day);
+      const meta = getDayMeta(day);
       const { plannedSets, plannedVolume } = computePlanTotals(exercises);
-      const targetSets = meta.started && meta.plannedSets ? meta.plannedSets : plannedSets;
-      const targetVolume = meta.started && meta.plannedVolume ? meta.plannedVolume : plannedVolume;
+      const targetSets = (meta.started || meta.finished) && meta.plannedSets ? meta.plannedSets : plannedSets;
+      const targetVolume = (meta.started || meta.finished) && meta.plannedVolume ? meta.plannedVolume : plannedVolume;
 
-      let doneSets = 0, doneVolume = 0;
+      let totalSets = 0, doneSets = 0, doneVolume = 0;
       let weightedMet = 0, metWeight = 0;
       const muscleLoad = {};
 
@@ -830,6 +879,7 @@
         let exDoneVolume = 0, exDoneSets = 0;
         (ex.sets || []).forEach(s => {
           const vol = (Number(s.weight) || 0) * (Number(s.reps) || 0);
+          totalSets++;
           if (s.done) {
             doneSets++;
             doneVolume += vol;
@@ -849,38 +899,155 @@
 
       const setsRatio = targetSets > 0 ? doneSets / targetSets : 0;
       const volRatio = targetVolume > 0 ? doneVolume / targetVolume : setsRatio;
-      const effRaw = (Math.min(1.2, setsRatio) * 0.55 + Math.min(1.2, volRatio) * 0.45) * 100;
-      const efficiency = targetSets === 0 ? 0 : Math.min(100, Math.round(effRaw));
-
+      const efficiency = targetSets === 0 ? 0 : Math.min(100, Math.round((Math.min(1.2, setsRatio) * 0.55 + Math.min(1.2, volRatio) * 0.45) * 100));
       const score = targetSets === 0
         ? 0
         : Math.max(0, Math.min(100, Math.round(Math.min(1, setsRatio) * 55 + Math.min(1, volRatio) * 35 + (doneSets >= 6 ? 10 : doneSets * 1.5))));
 
+      const elapsedSec = getSessionElapsedSec(meta);
+      const estHours = elapsedSec > 0 ? elapsedSec / 3600 : (doneSets * 1.8) / 60;
       const bw = Math.max(30, Number(state.bodyWeightKg) || 55);
       const heightFactor = 1 + ((Number(state.heightCm) || 165) - 165) * 0.0015;
       const avgMet = metWeight ? weightedMet / metWeight : 4.0;
-      const estHours = (doneSets * 1.8) / 60;
       const kcal = Math.round((avgMet * bw * estHours * heightFactor) + doneVolume * 0.008);
 
-      const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 50 ? 'B' : score > 0 ? 'C' : '—';
+      return {
+        totalSets, doneSets, doneVolume, targetSets, targetVolume,
+        volRatio, efficiency, score, avgMet, estHours, elapsedSec, kcal, muscleLoad, meta
+      };
+    }
+
+    function renderSessionBanner() {
+      const meta = getDayMeta();
+      const exercises = getDayExercises();
+      const { plannedSets, plannedVolume } = computePlanTotals(exercises);
+
+      const banner = document.getElementById('sessionBanner');
+      const title = document.getElementById('sessionTitle');
+      const badge = document.getElementById('sessionBadge');
+      const sub = document.getElementById('sessionSub');
+      const timerBox = document.getElementById('sessionTimerBox');
+      const timerLabel = document.getElementById('sessionTimerLabel');
+      const timerDisplay = document.getElementById('sessionTimerDisplay');
+      const startBtn = document.getElementById('startWorkoutBtn');
+      const finishBtn = document.getElementById('finishWorkoutBtn');
+      const backBtn = document.getElementById('backToPlanBtn');
+
+      banner.classList.remove('active', 'done');
+
+      if (meta.started) {
+        banner.classList.add('active');
+        title.textContent = `Тренировка идёт (День ${state.currentDay})`;
+        badge.textContent = 'LIVE';
+        badge.className = 'badge live';
+        const baseVol = meta.plannedVolume || plannedVolume;
+        sub.textContent = `План зафиксирован: ${meta.plannedSets || plannedSets} подх. · ${baseVol.toLocaleString('ru-RU')} кг`;
+        timerBox.style.display = 'flex';
+        timerLabel.textContent = 'Время сессии';
+        timerDisplay.textContent = formatDuration(getSessionElapsedSec(meta));
+        startBtn.textContent = 'Обновить план старта';
+        finishBtn.style.display = 'inline-block';
+        backBtn.style.display = 'inline-block';
+      } else if (meta.finished) {
+        banner.classList.add('done');
+        title.textContent = `Тренировка завершена (День ${state.currentDay})`;
+        badge.textContent = 'ГОТОВО';
+        badge.className = 'badge done';
+        sub.textContent = `Итоговое время: ${formatDuration(meta.durationSec)} · План: ${meta.plannedSets || plannedSets} подх.`;
+        timerBox.style.display = 'flex';
+        timerLabel.textContent = 'Итог сессии';
+        timerDisplay.textContent = formatDuration(meta.durationSec);
+        startBtn.textContent = 'Начать заново';
+        finishBtn.style.display = 'none';
+        backBtn.style.display = 'inline-block';
+      } else {
+        title.textContent = `Режим плана (День ${state.currentDay})`;
+        badge.textContent = 'ПЛАН';
+        badge.className = 'badge';
+        sub.textContent = `Запланировано: ${plannedSets} подх. · ${plannedVolume.toLocaleString('ru-RU')} кг. Нажми «Начать тренировку».`;
+        timerBox.style.display = 'none';
+        startBtn.textContent = 'Начать тренировку';
+        finishBtn.style.display = 'none';
+        backBtn.style.display = 'none';
+      }
+    }
+
+    function renderStats() {
+      const m = computeDayMetrics(state.currentDay);
+      const pct = m.totalSets ? Math.round((m.doneSets / m.totalSets) * 100) : 0;
+      document.getElementById('statSets').textContent = `${m.doneSets} / ${m.totalSets}`;
+      document.getElementById('statVolume').textContent = `${m.doneVolume.toLocaleString('ru-RU')} кг`;
+      document.getElementById('statPct').textContent = `${pct}%`;
+      document.getElementById('statBar').style.width = `${pct}%`;
+    }
+
+    function findPreviousActiveDay(currentDay) {
+      for (let d = currentDay - 1; d >= 1; d--) {
+        const list = getDayExercises(d);
+        const hasDone = list.some(ex => (ex.sets || []).some(s => s.done));
+        if (hasDone) return d;
+      }
+      return null;
+    }
+
+    function formatDelta(diff, suffix = '') {
+      if (diff > 0) return { text: `+${diff}${suffix}`, cls: 'pos' };
+      if (diff < 0) return { text: `${diff}${suffix}`, cls: 'neg' };
+      return { text: `0${suffix}`, cls: '' };
+    }
+
+    function renderAnalytics() {
+      const body = document.getElementById('analyticsBody');
+      const btn = document.getElementById('toggleAnalyticsBtn');
+      body.style.display = state.analyticsCollapsed ? 'none' : 'block';
+      btn.textContent = state.analyticsCollapsed ? 'Развернуть' : 'Свернуть';
+
+      document.getElementById('weightInput').value = state.bodyWeightKg || 55;
+      document.getElementById('heightInput').value = state.heightCm || 165;
+
+      const m = computeDayMetrics(state.currentDay);
+      const grade = m.score >= 85 ? 'S' : m.score >= 70 ? 'A' : m.score >= 50 ? 'B' : m.score > 0 ? 'C' : '—';
       document.getElementById('scoreGradeBadge').textContent = `Ранг ${grade}`;
 
       const scoreEl = document.getElementById('metricScore');
-      scoreEl.textContent = `${score} / 100`;
-      scoreEl.className = `metric-val ${score >= 70 ? 'good' : score >= 45 ? 'warn' : ''}`;
-      document.getElementById('metricScoreSub').textContent = targetSets
-        ? `Факт: ${doneSets} / план ${targetSets} подх.`
+      scoreEl.textContent = `${m.score} / 100`;
+      scoreEl.className = `metric-val ${m.score >= 70 ? 'good' : m.score >= 45 ? 'warn' : ''}`;
+      document.getElementById('metricScoreSub').textContent = m.targetSets
+        ? `Факт: ${m.doneSets} / план ${m.targetSets} подх.`
         : 'Заполни план тренировки';
 
-      document.getElementById('metricEfficiency').textContent = `${efficiency}%`;
-      document.getElementById('metricEffSub').textContent = meta.started
-        ? `Тоннаж: ${Math.round(volRatio * 100)}% от плана`
+      document.getElementById('metricEfficiency').textContent = `${m.efficiency}%`;
+      document.getElementById('metricEffSub').textContent = (m.meta.started || m.meta.finished)
+        ? `Тоннаж: ${Math.round(m.volRatio * 100)}% от плана`
         : 'Сначала нажми «Начать тренировку»';
 
-      document.getElementById('metricKcal').textContent = `${kcal} ккал`;
-      document.getElementById('metricKcalSub').textContent = `~${(estHours * 60).toFixed(0)} мин · MET ${avgMet.toFixed(1)}`;
+      document.getElementById('metricKcal').textContent = `${m.kcal} ккал`;
+      const mins = Math.max(1, Math.round(m.estHours * 60));
+      document.getElementById('metricKcalSub').textContent = m.doneSets
+        ? `~${mins} мин · MET ${m.avgMet.toFixed(1)}`
+        : 'По MET и тоннажу';
 
-      const sortedMuscles = Object.entries(muscleLoad).sort((a, b) => b[1] - a[1]);
+      // Дельта с предыдущим днём
+      const prevDay = findPreviousActiveDay(state.currentDay);
+      const deltaTitle = document.getElementById('deltaTitle');
+      const deltaChips = document.getElementById('deltaChips');
+      if (prevDay && m.doneSets > 0) {
+        const prev = computeDayMetrics(prevDay);
+        deltaTitle.textContent = `Сравнение с Днём ${prevDay}`;
+        const dVol = formatDelta(m.doneVolume - prev.doneVolume, ' кг');
+        const dEff = formatDelta(m.efficiency - prev.efficiency, '%');
+        const dScore = formatDelta(m.score - prev.score, '');
+        deltaChips.innerHTML = `
+          <span class="delta-chip ${dVol.cls}">Тоннаж: ${dVol.text}</span>
+          <span class="delta-chip ${dEff.cls}">КПД: ${dEff.text}</span>
+          <span class="delta-chip ${dScore.cls}">Оценка: ${dScore.text}</span>
+        `;
+      } else {
+        deltaTitle.textContent = 'Сравнение с прошлым днём';
+        deltaChips.innerHTML = '<span class="delta-chip">Нет предыдущего закрытого дня для сравнения</span>';
+      }
+
+      const sortedMuscles = Object.entries(m.muscleLoad).sort((a, b) => b[1] - a[1]);
       const sumMuscle = sortedMuscles.reduce((acc, [, v]) => acc + v, 0);
       const breakdownEl = document.getElementById('muscleBreakdown');
       breakdownEl.innerHTML = '';
@@ -975,6 +1142,8 @@
         return;
       }
 
+      const showPlanEditor = !meta.started && !meta.finished;
+
       list.forEach(({ ex, idx }) => {
         const card = document.createElement('div');
         card.className = 'ex-card';
@@ -994,7 +1163,7 @@
             </div>
           </div>
 
-          ${!meta.started ? `
+          ${showPlanEditor ? `
             <div class="plan-box">
               <div class="plan-field"><label>Подходов</label><input type="number" min="1" max="20" data-plan="sets" value="${ex.planSets}" /></div>
               <div class="plan-field"><label>Вес (кг)</label><input type="number" step="0.5" min="0" data-plan="weight" value="${ex.planWeight}" /></div>
@@ -1082,7 +1251,6 @@
       renderExercises();
     }
 
-    // Модалка добавления / редактирования
     const modal = document.getElementById('exerciseModal');
     const modalForm = document.getElementById('exerciseForm');
     const modalTitle = document.getElementById('modalTitle');
@@ -1191,9 +1359,22 @@
       const { plannedSets, plannedVolume } = computePlanTotals(exercises);
       const meta = getDayMeta();
       meta.started = true;
+      meta.finished = false;
       meta.startedAt = new Date().toISOString();
+      meta.finishedAt = null;
+      meta.durationSec = 0;
       meta.plannedSets = plannedSets;
       meta.plannedVolume = plannedVolume;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('finishWorkoutBtn').onclick = () => {
+      const meta = getDayMeta();
+      meta.durationSec = getSessionElapsedSec(meta);
+      meta.started = false;
+      meta.finished = true;
+      meta.finishedAt = new Date().toISOString();
       saveState();
       renderAll();
     };
@@ -1201,6 +1382,7 @@
     document.getElementById('backToPlanBtn').onclick = () => {
       const meta = getDayMeta();
       meta.started = false;
+      meta.finished = false;
       saveState();
       renderAll();
     };
@@ -1241,7 +1423,7 @@
     document.getElementById('addDayBtn').onclick = () => {
       state.totalDays += 1;
       state.days[state.totalDays] = [];
-      state.meta[state.totalDays] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+      state.meta[state.totalDays] = defaultMeta();
       state.currentDay = state.totalDays;
       saveState();
       renderAll();
@@ -1254,7 +1436,7 @@
       });
       const nextDay = state.currentDay < state.totalDays ? state.currentDay + 1 : state.currentDay;
       state.days[nextDay] = source;
-      state.meta[nextDay] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+      state.meta[nextDay] = defaultMeta();
       state.currentDay = nextDay;
       saveState();
       renderAll();
@@ -1263,13 +1445,19 @@
     document.getElementById('clearDayBtn').onclick = () => {
       if (!confirm(`Очистить все упражнения в Дне ${state.currentDay}?`)) return;
       state.days[state.currentDay] = [];
-      state.meta[state.currentDay] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+      state.meta[state.currentDay] = defaultMeta();
       saveState();
       renderAll();
     };
 
     document.getElementById('resetDayBtn').onclick = () => {
       getDayExercises().forEach(ex => (ex.sets || []).forEach(s => { s.done = false; }));
+      const meta = getDayMeta();
+      meta.started = false;
+      meta.finished = false;
+      meta.startedAt = null;
+      meta.finishedAt = null;
+      meta.durationSec = 0;
       saveState();
       renderAll();
     };
@@ -1299,7 +1487,7 @@
           parsed.meta = parsed.meta || {};
           Object.keys(parsed.days).forEach(k => {
             parsed.days[k] = (parsed.days[k] || []).map(normalizeExercise);
-            if (!parsed.meta[k]) parsed.meta[k] = { started: false, startedAt: null, plannedVolume: 0, plannedSets: 0 };
+            parsed.meta[k] = normalizeMeta(parsed.meta[k]);
           });
           state = parsed;
           saveState();
@@ -1358,6 +1546,15 @@
       timerRemaining = 0;
       updateTimerDisplay();
     };
+
+    // Тик таймера сессии раз в секунду
+    setInterval(() => {
+      const meta = getDayMeta();
+      if (meta.started) {
+        const el = document.getElementById('sessionTimerDisplay');
+        if (el) el.textContent = formatDuration(getSessionElapsedSec(meta));
+      }
+    }, 1000);
 
     function renderAll() {
       renderSessionBanner();
