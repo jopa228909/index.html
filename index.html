@@ -217,10 +217,7 @@
       background: var(--purple-soft);
       color: #ddd6fe;
     }
-    .badge.secondary {
-      background: rgba(56, 189, 248, 0.16);
-      color: #bae6fd;
-    }
+    .badge.secondary { background: rgba(56, 189, 248, 0.16); color: #bae6fd; }
     .badge.live { background: var(--accent-soft); color: #86efac; }
     .badge.done { background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
 
@@ -245,6 +242,24 @@
       color: #86efac;
       border-color: rgba(34, 197, 94, 0.55);
     }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .catalog-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .catalog-name { font-size: 14px; font-weight: 700; }
+    .catalog-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     .calendar-grid {
       display: grid;
@@ -557,17 +572,21 @@
       </div>
     </div>
 
-    <!-- Фильтр упражнений по 1-2 мышцам -->
+    <!-- Подбор упражнений по 1-2 мышцам -->
     <div class="panel" id="filterPanel">
       <div class="panel-head">
         <div>
-          <strong>Фильтр по мышцам</strong>
+          <strong>Подбор по мышцам</strong>
           <span class="badge" id="filterCountBadge">Все</span>
-          <div class="subtitle">Выбери до 2 групп мышц — покажем упражнения с любой из них</div>
+          <div class="subtitle">Выбери 1–2 мышцы — сразу покажем упражнения под них</div>
         </div>
-        <button id="clearFilterBtn" style="display:none;">Сбросить</button>
+        <div style="display:flex; gap:6px;">
+          <button id="filterModeBtn" title="Режим совпадения">Любая</button>
+          <button id="clearFilterBtn" style="display:none;">Сбросить</button>
+        </div>
       </div>
       <div class="filter-chips" id="muscleFilterChips"></div>
+      <div id="catalogSuggestions" style="margin-top:12px;"></div>
     </div>
 
     <div id="exercisesContainer"></div>
@@ -658,8 +677,23 @@
       'Икры', 'Бицепс', 'Трицепс', 'Предплечья', 'Плечи'
     ];
 
+    const EXERCISE_CATALOG = [
+      { name: 'Подтягивания', group: 'Спина/кор', group2: 'Бицепс', note: 'Средний хват, контроль негатива', planSets: 3, planWeight: 55, planReps: 8 },
+      { name: 'Подтягивания широким хватом', group: 'Спина/кор', group2: 'Грудь', note: 'Акцент на верх спины и раскрытие груди', planSets: 3, planWeight: 55, planReps: 6 },
+      { name: 'Отжимания (грудь)', group: 'Грудь', group2: 'Трицепс', note: 'Пауза внизу, корпус ровно', planSets: 3, planWeight: 20, planReps: 20 },
+      { name: 'Отжимания широким хватом', group: 'Грудь', group2: 'Спина/кор', note: 'Растяжение грудных, локти ~45°', planSets: 3, planWeight: 20, planReps: 15 },
+      { name: 'Тяга на бицепс', group: 'Бицепс', group2: 'Предплечья', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20 },
+      { name: 'Тяга штанги (бицепс)', group: 'Бицепс', group2: 'Спина/кор', note: 'Штанга стоя, без раскачки', planSets: 2, planWeight: 18, planReps: 10 },
+      { name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', group2: 'Бицепс', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20 },
+      { name: 'Молотки', group: 'Бицепс', group2: 'Предплечья', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18 },
+      { name: 'Тяга на трицепс (за головой)', group: 'Трицепс', group2: 'Грудь', note: 'Над головой', planSets: 2, planWeight: 7, planReps: 15 },
+      { name: 'Выпады (квадрицепс)', group: 'Квадрицепс', group2: 'Ягодицы', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25 },
+      { name: 'Приседания с гирей', group: 'Квадрицепс', group2: 'Ягодицы', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15 },
+      { name: 'Подъём на носочки с гирей (икры)', group: 'Икры', group2: 'Квадрицепс', note: 'Пауза внизу', planSets: 2, planWeight: 16, planReps: 25 }
+    ];
+
     const EXERCISE_PROFILES = [
-      { match: ['широким', 'подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
+      { match: ['широким', 'подтягиван'], secondary: 'Грудь', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
       { match: ['подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.65, 'Бицепс': 0.2, 'Предплечья': 0.15 }, met: 4.8 },
       { match: ['выпад', 'квадрицепс'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
       { match: ['присед', 'гир'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
@@ -671,6 +705,8 @@
       { match: ['штанга', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.78, 'Предплечья': 0.22 }, met: 4.0 },
       { match: ['тяга на бицепс', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 }
     ];
+
+    let matchAllSelectedMuscles = false;
 
     function getExerciseProfile(ex) {
       const hay = `${ex.name || ''} ${ex.group || ''} ${ex.group2 || ''}`.toLowerCase();
@@ -834,14 +870,68 @@
       return state.meta[day];
     }
 
-    function matchesMuscleFilter(ex) {
+    function addCatalogExerciseToDay(item) {
+      const list = getDayExercises();
+      list.push(normalizeExercise({
+        id: 'ex-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: item.name,
+        group: item.group,
+        group2: item.group2,
+        note: item.note,
+        planSets: item.planSets,
+        planWeight: item.planWeight,
+        planReps: item.planReps,
+        sets: createSets(item.planSets, item.planWeight, item.planReps)
+      }));
+      saveState();
+      renderAll();
+    }
+
+    function renderCatalogSuggestions() {
+      const wrap = document.getElementById('catalogSuggestions');
+      const modeBtn = document.getElementById('filterModeBtn');
       const sel = state.selectedMuscles || [];
-      if (!sel.length) return true;
-      const g1 = (ex.group || '').toLowerCase();
-      const g2 = (ex.group2 || '').toLowerCase();
-      return sel.some(m => {
-        const ml = m.toLowerCase();
-        return g1 === ml || g2 === ml;
+      if (!wrap) return;
+
+      if (modeBtn) {
+        modeBtn.textContent = matchAllSelectedMuscles ? 'Обе сразу' : 'Любая';
+      }
+
+      if (!sel.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+
+      const selLower = sel.map(m => m.toLowerCase());
+      const matches = EXERCISE_CATALOG.filter(item => {
+        const groups = [item.group, item.group2].filter(Boolean).map(g => g.toLowerCase());
+        return matchAllSelectedMuscles
+          ? selLower.every(m => groups.includes(m))
+          : selLower.some(m => groups.includes(m));
+      });
+
+      if (!matches.length) {
+        wrap.innerHTML = '<div class="subtitle">Под такую строгую связку в каталоге пока пусто — переключи на «Любая» или добавь своё упражнение.</div>';
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="subtitle" style="margin-bottom:8px;">Подходящие упражнения (${matches.length}) — нажми, чтобы добавить в День ${state.currentDay}:</div>
+        <div class="catalog-grid">
+          ${matches.map((item, i) => `
+            <div class="catalog-item">
+              <div>
+                <div class="catalog-name">${escapeHtml(item.name)}</div>
+                <div class="catalog-meta">${escapeHtml(item.group)} + ${escapeHtml(item.group2)} · ${item.planSets}×${item.planWeight}×${item.planReps}</div>
+              </div>
+              <button type="button" class="btn-accent" data-cat-idx="${i}">+ В день</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      wrap.querySelectorAll('[data-cat-idx]').forEach(btn => {
+        btn.onclick = () => addCatalogExerciseToDay(matches[Number(btn.dataset.catIdx)]);
       });
     }
 
@@ -877,18 +967,23 @@
           activeExerciseIndex = 0;
           saveState();
           renderMuscleFilter();
-          renderExercises();
         };
         container.appendChild(chip);
       });
+
+      renderCatalogSuggestions();
     }
+
+    document.getElementById('filterModeBtn').onclick = () => {
+      matchAllSelectedMuscles = !matchAllSelectedMuscles;
+      renderCatalogSuggestions();
+    };
 
     document.getElementById('clearFilterBtn').onclick = () => {
       state.selectedMuscles = [];
       activeExerciseIndex = 0;
       saveState();
       renderMuscleFilter();
-      renderExercises();
     };
 
     function computePlanTotals(exercises) {
@@ -1169,36 +1264,26 @@
     function renderExercises() {
       const container = document.getElementById('exercisesContainer');
       const allExercises = getDayExercises();
-      const filtered = allExercises
-        .map((ex, idx) => ({ ex, idx }))
-        .filter(({ ex }) => matchesMuscleFilter(ex));
       const meta = getDayMeta();
       container.innerHTML = '';
 
       if (!allExercises.length) {
         const empty = document.createElement('div');
         empty.className = 'panel';
-        empty.innerHTML = '<strong>День пуст</strong><div class="subtitle">Нажмите «+ Добавить упражнение» или «Копировать день».</div>';
+        empty.innerHTML = '<strong>День пуст</strong><div class="subtitle">Выбери мышцы выше и добавь упражнение в 1 клик или нажми «+ Добавить упражнение».</div>';
         container.appendChild(empty);
         return;
       }
 
-      if (!filtered.length) {
-        const empty = document.createElement('div');
-        empty.className = 'panel';
-        empty.innerHTML = '<strong>Нет упражнений под выбранные мышцы</strong><div class="subtitle">Сбрось фильтр выше или добавь новое упражнение.</div>';
-        container.appendChild(empty);
-        return;
-      }
+      const indexed = allExercises.map((ex, idx) => ({ ex, idx }));
+      if (activeExerciseIndex >= indexed.length) activeExerciseIndex = 0;
+      const list = state.focusMode ? [indexed[activeExerciseIndex]] : indexed;
 
-      if (activeExerciseIndex >= filtered.length) activeExerciseIndex = 0;
-      const list = state.focusMode ? [filtered[activeExerciseIndex]] : filtered;
-
-      if (state.focusMode && filtered.length > 0) {
+      if (state.focusMode && indexed.length > 0) {
         const tabs = document.createElement('div');
         tabs.className = 'day-toolbar';
         tabs.style.marginBottom = '10px';
-        filtered.forEach(({ ex }, fIdx) => {
+        indexed.forEach(({ ex }, fIdx) => {
           const b = document.createElement('button');
           b.textContent = `${fIdx + 1}. ${ex.name}`;
           if (fIdx === activeExerciseIndex) b.className = 'btn-accent';
