@@ -164,7 +164,7 @@
     .delta-chip.neg { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 
     .muscle-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .muscle-row { display: grid; grid-template-columns: 112px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+    .muscle-row { display: grid; grid-template-columns: 150px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
     .muscle-bar { height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .muscle-bar > div { height: 100%; background: linear-gradient(90deg, var(--purple), var(--accent)); transition: width 0.2s; }
 
@@ -600,7 +600,7 @@
       <form id="exerciseForm">
         <div class="modal-field">
           <label for="modalName">Название</label>
-          <input type="text" id="modalName" required placeholder="Например: Подтягивания широким хватом" />
+          <input type="text" id="modalName" required placeholder="Например: Тяга гантели в наклоне" />
         </div>
         <div class="modal-row-2">
           <div class="modal-field">
@@ -609,19 +609,21 @@
           </div>
           <div class="modal-field">
             <label for="modalGroup2">2-я мышца</label>
-            <input type="text" id="modalGroup2" list="groupSuggestions" placeholder="Предплечья, Ягодицы..." />
+            <input type="text" id="modalGroup2" list="groupSuggestions" placeholder="Предплечья, Трапеции..." />
           </div>
         </div>
         <datalist id="groupSuggestions">
+          <option value="Спина/кор"></option>
+          <option value="Грудь"></option>
           <option value="Бицепс"></option>
           <option value="Предплечья"></option>
           <option value="Трицепс"></option>
-          <option value="Грудь"></option>
+          <option value="Плечи"></option>
+          <option value="Трапеции"></option>
           <option value="Квадрицепс"></option>
+          <option value="Задняя поверхность бедра"></option>
           <option value="Ягодицы"></option>
           <option value="Икры"></option>
-          <option value="Спина/кор"></option>
-          <option value="Плечи"></option>
         </datalist>
         <div class="modal-field">
           <label for="modalNote">Заметка (хват, вес, формат)</label>
@@ -673,19 +675,53 @@
     const memoryFallback = { raw: null };
 
     const MUSCLE_OPTIONS = [
-      'Спина/кор', 'Грудь', 'Квадрицепс', 'Ягодицы',
-      'Икры', 'Бицепс', 'Трицепс', 'Предплечья', 'Плечи'
+      'Спина/кор', 'Грудь', 'Бицепс', 'Предплечья',
+      'Трицепс', 'Плечи', 'Трапеции',
+      'Квадрицепс', 'Задняя поверхность бедра', 'Ягодицы', 'Икры'
     ];
 
     const EXERCISE_CATALOG = [
-      { name: 'Подтягивания', group: 'Спина/кор', group2: 'Бицепс', note: 'Средний хват, контроль негатива', planSets: 3, planWeight: 55, planReps: 8 },
-      { name: 'Подтягивания широким хватом', group: 'Спина/кор', group2: 'Предплечья', note: 'Акцент на верх спины и хват', planSets: 3, planWeight: 55, planReps: 6 },
+      // Грудь (6 упражнений — гантели, гиря, штанга, свой вес)
       { name: 'Отжимания (грудь)', group: 'Грудь', group2: 'Трицепс', note: 'Пауза внизу, корпус ровно', planSets: 3, planWeight: 20, planReps: 20 },
       { name: 'Отжимания широким хватом', group: 'Грудь', group2: 'Трицепс', note: 'Растяжение грудных, локти ~45°', planSets: 3, planWeight: 20, planReps: 15 },
+      { name: 'Жим гантелей лёжа / на полу', group: 'Грудь', group2: 'Трицепс', note: '2 гантели, локти под ~45°', planSets: 3, planWeight: 10, planReps: 12 },
+      { name: 'Разводка гантелей лёжа', group: 'Грудь', group2: 'Плечи', note: 'Лёгкий сгиб в локтях, без пробоя', planSets: 3, planWeight: 7, planReps: 15 },
+      { name: 'Жим штанги лёжа / на полу', group: 'Грудь', group2: 'Трицепс', note: 'Средний хват, контроль опускания', planSets: 3, planWeight: 30, planReps: 10 },
+      { name: 'Пуловер с гирей / гантелей лёжа', group: 'Грудь', group2: 'Спина/кор', note: 'Растяжка грудной клетки и широчайших', planSets: 3, planWeight: 16, planReps: 12 },
+
+      // Спина/кор (6 упражнений)
+      { name: 'Подтягивания', group: 'Спина/кор', group2: 'Бицепс', note: 'Средний хват, контроль негатива', planSets: 3, planWeight: 55, planReps: 8 },
+      { name: 'Подтягивания широким хватом', group: 'Спина/кор', group2: 'Предплечья', note: 'Акцент на верх спины и хват', planSets: 3, planWeight: 55, planReps: 6 },
+      { name: 'Тяга штанги в наклоне', group: 'Спина/кор', group2: 'Бицепс', note: 'Корпус ~45°, тяга к поясу', planSets: 3, planWeight: 25, planReps: 10 },
+      { name: 'Тяга гантели в наклоне одной рукой', group: 'Спина/кор', group2: 'Предплечья', note: 'Опора свободной рукой, без рывка', planSets: 3, planWeight: 10, planReps: 12 },
+      { name: 'Тяга гири в наклоне', group: 'Спина/кор', group2: 'Трапеции', note: 'Гиря к низу живота, лопатки свести', planSets: 3, planWeight: 16, planReps: 12 },
+      { name: 'Тяга обратным хватом штанги в наклоне', group: 'Спина/кор', group2: 'Бицепс', note: 'Супинированный хват, локти ближе', planSets: 3, planWeight: 25, planReps: 10 },
+
+      // Бицепс (5 упражнений)
       { name: 'Тяга на бицепс', group: 'Бицепс', group2: 'Предплечья', note: 'Гантели (вес одной гантели)', planSets: 2, planWeight: 7, planReps: 20 },
       { name: 'Тяга штанги (бицепс)', group: 'Бицепс', group2: 'Предплечья', note: 'Штанга стоя, без раскачки', planSets: 2, planWeight: 18, planReps: 10 },
-      { name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', group2: 'Бицепс', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20 },
       { name: 'Молотки', group: 'Бицепс', group2: 'Предплечья', note: 'Нейтральный хват', planSets: 2, planWeight: 7, planReps: 18 },
+      { name: 'Концентрированный подъём гантели', group: 'Бицепс', group2: 'Предплечья', note: 'Сидя, локоть в бедро, пиковое сокращение', planSets: 3, planWeight: 7, planReps: 14 },
+      { name: 'Подъём гири на бицепс двумя руками', group: 'Бицепс', group2: 'Предплечья', note: 'За дужку гири, плавно', planSets: 3, planWeight: 16, planReps: 12 },
+
+      // Предплечья (5 упражнений)
+      { name: 'Тяга обратным хватом (бицепс/предплечье)', group: 'Предплечья', group2: 'Бицепс', note: 'Гантели стоя', planSets: 2, planWeight: 7, planReps: 20 },
+      { name: 'Сгибания запястий с гантелями', group: 'Предплечья', group2: 'Бицепс', note: 'Предплечья на бёдрах/столе', planSets: 3, planWeight: 6, planReps: 20 },
+      { name: 'Разгибания запястий с гантелями', group: 'Предплечья', group2: 'Трапеции', note: 'Обратный хват кистей, малый вес', planSets: 3, planWeight: 6, planReps: 18 },
+      { name: 'Сгибания запястий со штангой', group: 'Предплечья', group2: 'Бицепс', note: 'Полная амплитуда пальцами', planSets: 3, planWeight: 15, planReps: 18 },
+      { name: 'Удержание гири / фермерская прогулка', group: 'Предплечья', group2: 'Трапеции', note: 'Гиря или 2 гантели, жёсткий хват', planSets: 3, planWeight: 16, planReps: 30 },
+
+      // Трапеции (3+ упражнения)
+      { name: 'Шраги со штангой', group: 'Трапеции', group2: 'Предплечья', note: 'Плечи строго вверх, пауза 1 сек', planSets: 3, planWeight: 30, planReps: 15 },
+      { name: 'Шраги с гантелями', group: 'Трапеции', group2: 'Предплечья', note: '2 гантели по бокам, без круговых вращений', planSets: 3, planWeight: 10, planReps: 15 },
+      { name: 'Шраги с гирей', group: 'Трапеции', group2: 'Спина/кор', note: 'Гиря у корпуса, контроль осанки', planSets: 3, planWeight: 16, planReps: 15 },
+
+      // Задняя поверхность бедра (3+ упражнения)
+      { name: 'Румынская тяга со штангой', group: 'Задняя поверхность бедра', group2: 'Ягодицы', note: 'Таз назад, спина ровно, штанга у ног', planSets: 3, planWeight: 30, planReps: 12 },
+      { name: 'Румынская тяга с гантелями', group: 'Задняя поверхность бедра', group2: 'Ягодицы', note: '2 гантели, растяжение бицепса бедра', planSets: 3, planWeight: 10, planReps: 14 },
+      { name: 'Становая / румынская тяга с гирей', group: 'Задняя поверхность бедра', group2: 'Спина/кор', note: 'Гиря между стоп, акцент на бёдра', planSets: 3, planWeight: 16, planReps: 15 },
+
+      // Трицепс, ноги и икры (для полноты связок)
       { name: 'Тяга на трицепс (за головой)', group: 'Трицепс', group2: 'Плечи', note: 'Над головой, локти не разводить', planSets: 2, planWeight: 7, planReps: 15 },
       { name: 'Выпады (квадрицепс)', group: 'Квадрицепс', group2: 'Ягодицы', note: '2 гантели суммарно ~15 кг', planSets: 2, planWeight: 15, planReps: 25 },
       { name: 'Приседания с гирей', group: 'Квадрицепс', group2: 'Ягодицы', note: 'Гиря у груди', planSets: 2, planWeight: 16, planReps: 15 },
@@ -695,6 +731,13 @@
     const EXERCISE_PROFILES = [
       { match: ['широким', 'подтягиван'], secondary: 'Предплечья', muscles: { 'Спина/кор': 0.72, 'Предплечья': 0.16, 'Бицепс': 0.12 }, met: 4.8 },
       { match: ['подтягиван'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.65, 'Бицепс': 0.2, 'Предплечья': 0.15 }, met: 4.8 },
+      { match: ['шраг'], secondary: 'Предплечья', muscles: { 'Трапеции': 0.75, 'Предплечья': 0.15, 'Спина/кор': 0.1 }, met: 4.0 },
+      { match: ['румынск'], secondary: 'Ягодицы', muscles: { 'Задняя поверхность бедра': 0.6, 'Ягодицы': 0.25, 'Спина/кор': 0.15 }, met: 5.0 },
+      { match: ['фермерск', 'удержан'], secondary: 'Трапеции', muscles: { 'Предплечья': 0.55, 'Трапеции': 0.3, 'Спина/кор': 0.15 }, met: 4.3 },
+      { match: ['запяст'], secondary: 'Бицепс', muscles: { 'Предплечья': 0.85, 'Бицепс': 0.15 }, met: 3.2 },
+      { match: ['пуловер'], secondary: 'Спина/кор', muscles: { 'Грудь': 0.55, 'Спина/кор': 0.3, 'Трицепс': 0.15 }, met: 4.3 },
+      { match: ['разводк'], secondary: 'Плечи', muscles: { 'Грудь': 0.78, 'Плечи': 0.22 }, met: 4.1 },
+      { match: ['жим', 'груд'], secondary: 'Трицепс', muscles: { 'Грудь': 0.65, 'Трицепс': 0.25, 'Плечи': 0.1 }, met: 4.8 },
       { match: ['выпад', 'квадрицепс'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.65, 'Ягодицы': 0.25, 'Икры': 0.1 }, met: 5.2 },
       { match: ['присед', 'гир'], secondary: 'Ягодицы', muscles: { 'Квадрицепс': 0.55, 'Ягодицы': 0.3, 'Спина/кор': 0.15 }, met: 5.5 },
       { match: ['носоч', 'икр'], secondary: 'Квадрицепс', muscles: { 'Икры': 0.85, 'Квадрицепс': 0.15 }, met: 3.6 },
@@ -702,8 +745,10 @@
       { match: ['трицепс', 'головой'], secondary: 'Плечи', muscles: { 'Трицепс': 0.85, 'Плечи': 0.15 }, met: 3.8 },
       { match: ['обратным хват', 'предплеч'], secondary: 'Бицепс', muscles: { 'Предплечья': 0.45, 'Бицепс': 0.45, 'Плечи': 0.1 }, met: 3.8 },
       { match: ['молот'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.6, 'Предплечья': 0.3, 'Плечи': 0.1 }, met: 3.8 },
+      { match: ['концентрирован'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.85, 'Предплечья': 0.15 }, met: 3.7 },
       { match: ['штанга', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.78, 'Предплечья': 0.22 }, met: 4.0 },
-      { match: ['тяга на бицепс', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 }
+      { match: ['тяга на бицепс', 'бицепс'], secondary: 'Предплечья', muscles: { 'Бицепс': 0.75, 'Предплечья': 0.25 }, met: 3.9 },
+      { match: ['тяга', 'наклон'], secondary: 'Бицепс', muscles: { 'Спина/кор': 0.65, 'Бицепс': 0.2, 'Предплечья': 0.15 }, met: 4.7 }
     ];
 
     let matchAllSelectedMuscles = false;
